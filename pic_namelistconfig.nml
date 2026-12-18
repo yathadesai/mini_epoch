@@ -1,0 +1,35 @@
+&pic_params
+  ndim = 2
+  nx = 64
+  ny = 64
+  nz = 1
+  lx = 2.0d0
+  ly = 2.0d0
+  lz = 1.0d0
+  plasma_density = 1.0d0
+  c_light = 2.0d0
+  dt = 0.01d0
+  t_end = 15.0d0
+  dump_interval = 25
+  electromagnetic = .true.
+  relativistic = .true.
+  auto_neutralize = .true.
+  write_csv = .true.
+  phenomenon = 'weibel'
+  laser_type = 'none'
+  laser_a0 = 0.0d0
+  laser_k = 12.0d0
+  laser_sigma = 0.25d0
+  laser_w0 = 0.40d0
+  laser_chirp = 1.5d0
+  n_species = 2
+  sp_npart = 3072, 3072, 0, 0
+  sp_charge = -1.0d0, -1.0d0, 1.0d0, 1.0d0
+  sp_mass = 1.0d0, 1.0d0, 1836.0d0, 1.0d0
+  sp_dens_frac = 0.5d0, 0.5d0, 0.0d0, 0.0d0
+  sp_vdrift(:,1) = 0.45d0, 0.0d0, 0.0d0
+  sp_vdrift(:,2) = -0.45d0, 0.0d0, 0.0d0
+  sp_vth = 0.03d0, 0.03d0, 0.005d0, 0.02d0
+  perturb_amp = 0.005d0
+  perturb_mode = 0, 1, 0
+/
