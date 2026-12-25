@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Multi-Dimensional PIC Plasma Studio (1D / 2D / 3D)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-<style>:root{--background:#0b1120;--card:#111827;--border:#1f2937;--foreground:#e5e7eb;--muted-foreground:#9ca3af;--primary:#0284c7;--primary-foreground:#ffffff;--chart-1:#38bdf8;--chart-2:#fb7185;--chart-3:#34d399;--chart-4:#fbbf24;--chart-5:#a78bfa;}</style>
+<style>:root{--background:#0b1120;--card:#111827;--border:#1f2937;--foreground:#e5e7eb;--muted-foreground:#9ca3af;--primary:#0284c7;--primary-foreground:#ffffff;--error:#ef4444;--chart-1:#38bdf8;--chart-2:#fb7185;--chart-3:#34d399;--chart-4:#fbbf24;--chart-5:#a78bfa;}</style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 sm:p-4 m-0">
   <div class="max-w-7xl mx-auto space-y-3">
@@ -13,32 +13,29 @@
     <!-- Top Header & Transport Bar -->
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0">
-        <div class="text-sm font-semibold tracking-tight">Multi-Dimensional PIC Plasma Studio</div>
-        <div class="text-xs text-[var(--muted-foreground)]">1D / 2D / 3D Spectral Poisson &amp; PSATD Maxwell + Relativistic Boris Pusher</div>
+        <div class="text-sm font-semibold tracking-tight">Multi-Dimensional PIC Plasma Sandbox</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Customizable IC Deck, Spatial Functions, 1D/2D/3D Spectral Solver, Tilted Laser &amp; Initial-vs-Live Profiles</div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <!-- Dimension Selector -->
         <div class="inline-flex rounded border border-[var(--border)] overflow-hidden">
           <button data-dim="1" class="dim-btn px-2.5 py-1 font-medium cursor-pointer">1D</button>
           <button data-dim="2" class="dim-btn px-2.5 py-1 font-medium border-l border-[var(--border)] cursor-pointer">2D</button>
           <button data-dim="3" class="dim-btn px-2.5 py-1 font-medium border-l border-[var(--border)] cursor-pointer">3D</button>
         </div>
 
-        <!-- Phenomenon Selector -->
         <select id="phenomenonSelect" aria-label="Plasma phenomenon"
           class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs cursor-pointer">
           <option value="two_stream">Two-Stream Instability</option>
           <option value="bump_on_tail">Bump-on-Tail Instability</option>
           <option value="landau">Landau Damping</option>
           <option value="weibel">Weibel Filamentation (EM)</option>
-          <option value="laser_wakefield">Laser-Plasma Wakefield</option>
+          <option value="laser_wakefield">Laser-Plasma Wakefield (Oblique/Ramp)</option>
           <option value="ion_acoustic">Ion-Acoustic / Buneman</option>
           <option value="langmuir">Langmuir Standing Wave</option>
-          <option value="custom">Custom Sandbox</option>
+          <option value="custom">Custom IC Deck Sandbox</option>
         </select>
 
-        <!-- Transport Buttons -->
         <button id="btnPlay" type="button"
           class="px-3 py-1 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
           Pause
@@ -65,6 +62,10 @@
         <div id="kpiTime" class="font-mono tabular-nums font-medium mt-0.5">0.00 / 20.0</div>
       </div>
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+        <div class="text-[var(--muted-foreground)]">Grid &amp; Particles</div>
+        <div id="kpiGrid" class="font-mono tabular-nums font-medium mt-0.5">128x128 | 8192</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
         <div class="text-[var(--muted-foreground)]">Kinetic Energy</div>
         <div id="kpiKE" class="font-mono tabular-nums font-medium mt-0.5">0.000e0</div>
       </div>
@@ -77,26 +78,23 @@
         <div id="kpiNmax" class="font-mono tabular-nums font-medium mt-0.5">0.000</div>
       </div>
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
-        <div class="text-[var(--muted-foreground)]">Energy Drift |dE/E0|</div>
-        <div id="kpiErr" class="font-mono tabular-nums font-medium mt-0.5">0.00%</div>
-      </div>
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
-        <div class="text-[var(--muted-foreground)]">Output Dumps</div>
-        <div id="kpiDumps" class="font-mono tabular-nums font-medium mt-0.5">0 (every 10)</div>
+        <div class="text-[var(--muted-foreground)]">Drift |dE/E0| / Dumps</div>
+        <div id="kpiErr" class="font-mono tabular-nums font-medium mt-0.5">0.00% | 0</div>
       </div>
     </div>
 
     <!-- Main Studio Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-      <!-- Left Control Panel (4 cols) -->
+      <!-- Left Control Deck (4 cols) -->
       <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-3 text-xs">
         <!-- Control Tabs -->
         <div class="flex border-b border-[var(--border)] overflow-x-auto whitespace-nowrap gap-1 pb-2">
-          <button data-tab="domain" class="ctrl-tab px-2.5 py-1 rounded font-medium cursor-pointer">Domain &amp; Time</button>
-          <button data-tab="species" class="ctrl-tab px-2.5 py-1 rounded font-medium cursor-pointer">Particles</button>
-          <button data-tab="laser" class="ctrl-tab px-2.5 py-1 rounded font-medium cursor-pointer">Laser &amp; Fields</button>
-          <button data-tab="io" class="ctrl-tab px-2.5 py-1 rounded font-medium cursor-pointer">Dumps &amp; Config</button>
+          <button data-tab="domain" class="ctrl-tab px-2 py-1 rounded font-medium cursor-pointer">Domain</button>
+          <button data-tab="icdeck" class="ctrl-tab px-2 py-1 rounded font-medium cursor-pointer">IC Deck &amp; f(x,y,z)</button>
+          <button data-tab="species" class="ctrl-tab px-2 py-1 rounded font-medium cursor-pointer">Particles</button>
+          <button data-tab="laser" class="ctrl-tab px-2 py-1 rounded font-medium cursor-pointer">Laser</button>
+          <button data-tab="io" class="ctrl-tab px-2 py-1 rounded font-medium cursor-pointer">Deck I/O</button>
         </div>
 
         <!-- TAB 1: Domain & Time -->
@@ -104,60 +102,65 @@
           <div class="grid grid-cols-3 gap-2">
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Nx</span>
-              <select id="inpNx" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]">
-                <option value="16">16</option><option value="32">32</option><option value="64" selected>64</option><option value="128">128</option><option value="256">256</option>
+              <select id="inpNx" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono">
+                <option value="16">16</option><option value="32">32</option><option value="64">64</option>
+                <option value="128" selected>128</option><option value="256">256</option>
+                <option value="512">512</option><option value="1024">1024</option>
               </select>
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Ny</span>
-              <select id="inpNy" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]">
-                <option value="16">16</option><option value="32">32</option><option value="64" selected>64</option>
+              <select id="inpNy" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono">
+                <option value="16">16</option><option value="32">32</option><option value="64">64</option>
+                <option value="128" selected>128</option><option value="256">256</option>
               </select>
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Nz</span>
-              <select id="inpNz" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]">
-                <option value="8">8</option><option value="16" selected>16</option><option value="32">32</option>
+              <select id="inpNz" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono">
+                <option value="8">8</option><option value="16">16</option>
+                <option value="32" selected>32</option><option value="64">64</option>
               </select>
             </label>
           </div>
+          <div id="lblCellCount" class="text-[var(--muted-foreground)] font-mono">Active grid: 128 x 128 = 16,384 cells</div>
 
           <div class="grid grid-cols-3 gap-2">
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Lx</span>
-              <input id="inpLx" type="number" step="0.2" min="0.5" max="20" value="2.0"
+              <input id="inpLx" type="number" step="0.2" min="0.5" max="50" value="2.0"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Ly</span>
-              <input id="inpLy" type="number" step="0.2" min="0.5" max="20" value="2.0"
+              <input id="inpLy" type="number" step="0.2" min="0.5" max="50" value="2.0"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Lz</span>
-              <input id="inpLz" type="number" step="0.2" min="0.5" max="20" value="2.0"
+              <input id="inpLz" type="number" step="0.2" min="0.5" max="50" value="2.0"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
           </div>
 
           <div class="space-y-1">
             <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">Plasma Density n&#8320;</span>
+              <span class="text-[var(--muted-foreground)]">Global Density Scale n&#8320;</span>
               <span id="lblDensity" class="font-mono">1.00</span>
             </div>
-            <input id="inpDensity" type="range" min="0.2" max="5.0" step="0.1" value="1.0"
+            <input id="inpDensity" type="range" min="0.1" max="10.0" step="0.1" value="1.0"
               class="w-full accent-[var(--primary)] cursor-pointer" />
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Timestep dt</span>
-              <input id="inpDt" type="number" step="0.002" min="0.001" max="0.1" value="0.01"
+              <input id="inpDt" type="number" step="0.002" min="0.0005" max="0.1" value="0.01"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Run Time t_end</span>
-              <input id="inpTend" type="number" step="1" min="1" max="200" value="20"
+              <input id="inpTend" type="number" step="1" min="1" max="500" value="20"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
           </div>
@@ -165,7 +168,7 @@
           <div class="grid grid-cols-2 gap-2 items-end">
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Steps / Dump</span>
-              <input id="inpDumpInt" type="number" step="1" min="1" max="200" value="10"
+              <input id="inpDumpInt" type="number" step="1" min="1" max="500" value="10"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
             <label class="flex items-center gap-2 py-1.5 cursor-pointer">
@@ -174,52 +177,94 @@
             </label>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-3 gap-2">
             <label class="space-y-1">
-              <span class="text-[var(--muted-foreground)] block">Speed of Light c</span>
-              <input id="inpC" type="number" step="0.5" min="0.5" max="20" value="2.0"
+              <span class="text-[var(--muted-foreground)] block">Speed c</span>
+              <input id="inpC" type="number" step="0.5" min="0.5" max="50" value="2.0"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
             <label class="space-y-1">
-              <span class="text-[var(--muted-foreground)] block">Perturb Amp</span>
-              <input id="inpPert" type="number" step="0.002" min="0" max="0.1" value="0.008"
+              <span class="text-[var(--muted-foreground)] block">Perturb</span>
+              <input id="inpPert" type="number" step="0.002" min="0" max="0.2" value="0.008"
+                class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)] block">Steps/Frame</span>
+              <input id="inpSubSteps" type="number" step="1" min="1" max="10" value="1"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
           </div>
 
           <button id="btnApplyDomain" type="button"
             class="w-full py-1.5 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
-            Apply &amp; Reinitialize
+            Apply Domain &amp; Reinitialize
           </button>
         </div>
 
-        <!-- TAB 2: Particles & Velocities -->
-        <div id="tab-species" class="tab-pane hidden space-y-2.5">
-          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">
-            <label class="flex items-center gap-1.5 cursor-pointer">
-              <input id="inpAutoNeut" type="checkbox" checked class="accent-[var(--primary)]" />
-              <span>Neutralizing Background</span>
+        <!-- TAB 2: IC Deck & Spatially Varying Functions -->
+        <div id="tab-icdeck" class="tab-pane hidden space-y-2.5">
+          <div class="p-2 rounded border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+            <div class="font-medium">Initial Condition Spatial Deck</div>
+            <div class="text-[var(--muted-foreground)] leading-snug">
+              Define individual density across coordinates <span class="font-mono">n_s = n0_s * nx(x) * ny(y) * nz(z) * nxyz(x,y,z)</span> and spatially varying velocity/thermal functions.
+            </div>
+            <div class="text-[var(--muted-foreground)] font-mono">
+              Vars: x, y, z, Lx, Ly, Lz, pi | Fns: sin, cos, exp, tanh, sqrt, abs, step(a), gauss(v,c,s), rect(v,a,b)
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)] block">Neutralization</span>
+              <select id="inpNeutMode" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]">
+                <option value="local">Local (Matches IC)</option>
+                <option value="uniform">Uniform Mean</option>
+                <option value="none">Off (Explicit Ions)</option>
+              </select>
             </label>
-            <label class="flex items-center gap-1.5">
-              <span class="text-[var(--muted-foreground)]">Total Np</span>
-              <select id="inpNpart" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] font-mono">
-                <option value="1024">1024</option>
-                <option value="2048">2048</option>
-                <option value="4096" selected>4096</option>
-                <option value="6144">6144</option>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)] block">Quick IC Template</span>
+              <select id="icTemplateSelect" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]">
+                <option value="">-- Apply to Active --</option>
+                <option value="uniform">Uniform Plasma (1)</option>
+                <option value="gauss_slab">Gaussian Slab (X)</option>
+                <option value="tanh_ramp">Density Ramp (tanh X)</option>
+                <option value="hollow_channel">Hollow Channel (Y)</option>
+                <option value="dual_clump">Dual Density Clumps</option>
+                <option value="sin_wave">Sinusoidal Modulation</option>
+                <option value="shear_flow">Shear Velocity vx(y)</option>
+                <option value="hot_core">Hot Thermal Core vth(x)</option>
               </select>
             </label>
           </div>
 
-          <div id="speciesContainer" class="space-y-2"></div>
+          <div id="icExprContainer" class="space-y-2 max-h-[340px] overflow-y-auto pr-0.5"></div>
 
-          <button id="btnApplySpecies" type="button"
+          <button id="btnApplyIC" type="button"
             class="w-full py-1.5 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
-            Apply Particles &amp; Reset
+            Build IC Distribution &amp; Reset
           </button>
         </div>
 
-        <!-- TAB 3: Laser & Field Solver -->
+        <!-- TAB 3: Particles & Customizable Counts -->
+        <div id="tab-species" class="tab-pane hidden space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">
+            <span class="text-[var(--muted-foreground)]">Individual Species Count &amp; Types</span>
+            <button id="btnSetPPC" type="button"
+              class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">
+              Set 4 PPC / Species
+            </button>
+          </div>
+
+          <div id="speciesContainer" class="space-y-2 max-h-[370px] overflow-y-auto pr-0.5"></div>
+
+          <button id="btnApplySpecies" type="button"
+            class="w-full py-1.5 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
+            Apply Particle Settings &amp; Reset
+          </button>
+        </div>
+
+        <!-- TAB 4: Laser (With Angle Controls) & Field Solver -->
         <div id="tab-laser" class="tab-pane hidden space-y-2.5">
           <div class="space-y-1.5 pb-2 border-b border-[var(--border)]">
             <label class="flex items-center justify-between cursor-pointer">
@@ -249,8 +294,40 @@
               <span class="text-[var(--muted-foreground)]">Laser Intensity / Density (a&#8320;)</span>
               <span id="lblA0" class="font-mono">0.00</span>
             </div>
-            <input id="inpA0" type="range" min="0" max="2.5" step="0.05" value="0"
+            <input id="inpA0" type="range" min="0" max="3.0" step="0.05" value="0"
               class="w-full accent-[var(--primary)] cursor-pointer" />
+          </div>
+
+          <!-- Laser Angle Controls -->
+          <div class="p-2 rounded border border-[var(--border)] bg-[var(--background)] space-y-2">
+            <div class="font-medium">Laser Propagation Angle &amp; Origin</div>
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Incidence Angle &#952;_L (deg)</span>
+                <span id="lblTheta" class="font-mono">0&#176;</span>
+              </div>
+              <input id="inpTheta" type="range" min="-180" max="180" step="1" value="0"
+                class="w-full accent-[var(--primary)] cursor-pointer" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">3D Azimuth Angle &#966;_L (deg)</span>
+                <span id="lblPhi" class="font-mono">0&#176;</span>
+              </div>
+              <input id="inpPhi" type="range" min="-85" max="85" step="1" value="0"
+                class="w-full accent-[var(--primary)] cursor-pointer" />
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <label><span class="text-[var(--muted-foreground)] block">x&#8320;/Lx</span>
+                <input id="inpLaserX0" type="number" step="0.05" min="0" max="1" value="0.20"
+                  class="w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] block">y&#8320;/Ly</span>
+                <input id="inpLaserY0" type="number" step="0.05" min="0" max="1" value="0.50"
+                  class="w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] block">z&#8320;/Lz</span>
+                <input id="inpLaserZ0" type="number" step="0.05" min="0" max="1" value="0.50"
+                  class="w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -261,43 +338,47 @@
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Pulse Width &#963;_x</span>
-              <input id="inpLaserSig" type="number" step="0.05" min="0.05" max="2.0" value="0.22"
+              <input id="inpLaserSig" type="number" step="0.05" min="0.05" max="3.0" value="0.22"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Spot Waist w&#8320;</span>
-              <input id="inpLaserW0" type="number" step="0.05" min="0.1" max="3.0" value="0.45"
+              <input id="inpLaserW0" type="number" step="0.05" min="0.05" max="5.0" value="0.45"
                 class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] font-mono" />
             </label>
             <label class="space-y-1">
               <span class="text-[var(--muted-foreground)] block">Polarization</span>
               <select id="inpLaserPol" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)]">
-                <option value="y">Linear Y</option>
-                <option value="z">Linear Z</option>
-                <option value="circ">Circular (Y+iZ)</option>
+                <option value="y">In-Plane P (e1)</option>
+                <option value="z">Out-of-Plane S (e2)</option>
+                <option value="circ">Circular</option>
               </select>
             </label>
           </div>
         </div>
 
-        <!-- TAB 4: Config & Output Dumps -->
+        <!-- TAB 5: Deck I/O & Output Dumps -->
         <div id="tab-io" class="tab-pane hidden space-y-2.5">
           <div class="flex flex-wrap gap-1.5">
             <button id="btnExportNml" type="button"
-              class="px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">
-              Copy Fortran Namelist
+              class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">
+              Fortran Namelist
             </button>
             <button id="btnExportJson" type="button"
-              class="px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">
-              Load Current JSON
+              class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">
+              Load IC Deck JSON
+            </button>
+            <button id="btnDownloadJson" type="button"
+              class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--background)] cursor-pointer">
+              Save Deck .json
             </button>
             <button id="btnApplyJson" type="button"
               class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
-              Apply JSON
+              Apply Deck
             </button>
           </div>
 
-          <textarea id="configEditor" rows="7" spellcheck="false"
+          <textarea id="configEditor" rows="8" spellcheck="false"
             class="w-full p-2 rounded border border-[var(--border)] bg-[var(--background)] font-mono text-xs leading-snug"></textarea>
 
           <div>
@@ -305,12 +386,7 @@
             <div class="border border-[var(--border)] rounded overflow-x-auto max-h-36 overflow-y-auto">
               <table class="w-full text-left font-mono text-xs">
                 <thead class="bg-[var(--background)] border-b border-[var(--border)]">
-                  <tr>
-                    <th class="px-2 py-1">Step</th>
-                    <th class="px-2 py-1">t</th>
-                    <th class="px-2 py-1">KE</th>
-                    <th class="px-2 py-1">FE</th>
-                  </tr>
+                  <tr><th class="px-2 py-1">Step</th><th class="px-2 py-1">t</th><th class="px-2 py-1">KE</th><th class="px-2 py-1">FE</th></tr>
                 </thead>
                 <tbody id="dumpTableBody"></tbody>
               </table>
@@ -322,10 +398,10 @@
       <!-- Right Visualizations (8 cols) -->
       <div class="lg:col-span-8 space-y-3">
 
-        <!-- Panel A: Dimensional Phase-Space Explorer -->
+        <!-- Panel 1: Dimensional Phase-Space Explorer -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="font-semibold">Dimensional Phase Space</div>
+            <div class="font-semibold">1. Dimensional Phase Space</div>
             <div class="flex flex-wrap items-center gap-2">
               <label class="flex items-center gap-1.5">
                 <span class="text-[var(--muted-foreground)]">Projection</span>
@@ -341,13 +417,33 @@
               <span id="orbitHint" class="text-[var(--muted-foreground)] hidden">Drag to orbit 3D</span>
             </div>
           </div>
-          <canvas id="phaseCanvas" class="w-full h-[270px] block cursor-grab active:cursor-grabbing"></canvas>
+          <canvas id="phaseCanvas" class="w-full h-[245px] block cursor-grab active:cursor-grabbing"></canvas>
         </div>
 
-        <!-- Panel B: Color-Coded Density & Field Profile -->
+        <!-- Panel 2: Standalone Particle Profile (Initial t=0 vs Live t) -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="font-semibold">Color-Coded Density &amp; Field Profile</div>
+            <div class="font-semibold">2. Particle Profile (Initial t=0 Dashed vs. Live t Solid)</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-1.5">
+                <span class="text-[var(--muted-foreground)]">Coordinate / Axis</span>
+                <select id="partProfAxisSelect" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+                  <option value="x">Spatial X</option>
+                  <option value="y">Spatial Y</option>
+                  <option value="z">Spatial Z</option>
+                  <option value="vx">Velocity vx</option>
+                  <option value="speed">Speed |v|</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <canvas id="particleProfileCanvas" class="w-full h-[180px] block"></canvas>
+        </div>
+
+        <!-- Panel 3: Standalone Color-Coded Density Profile (Initial t=0 vs Live t) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="font-semibold">3. Color-Coded Density &amp; Field Profile (Initial t=0 vs. Live t)</div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="densityFieldSelect" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">
                 <option value="ne">Electron Density n_e</option>
@@ -365,28 +461,55 @@
               </select>
               <label id="zSliceWrap" class="hidden items-center gap-1.5">
                 <span class="text-[var(--muted-foreground)]">Z-Slice</span>
-                <input id="zSliceSlider" type="range" min="0" max="15" value="8" class="w-16 accent-[var(--primary)]" />
+                <input id="zSliceSlider" type="range" min="0" max="31" value="16" class="w-16 accent-[var(--primary)]" />
               </label>
             </div>
           </div>
-          <canvas id="densityCanvas" class="w-full h-[220px] block"></canvas>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
+            <div class="md:col-span-4 border border-[var(--border)] rounded p-1.5">
+              <div class="text-xs text-[var(--muted-foreground)] mb-1">Initial Condition (t = 0)</div>
+              <canvas id="densityInitCanvas" class="w-full h-[180px] block"></canvas>
+            </div>
+            <div class="md:col-span-8 border border-[var(--border)] rounded p-1.5">
+              <div class="text-xs text-[var(--muted-foreground)] mb-1">Live Profile (Current t)</div>
+              <canvas id="densityCanvas" class="w-full h-[180px] block"></canvas>
+            </div>
+          </div>
         </div>
 
-        <!-- Panel C: Energy vs Time & Energy vs Density Profile -->
+        <!-- Panel 4: Standalone Laser Profile (Initial t=0 vs Live t) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="font-semibold">4. Standalone Laser Profile (Initial t=0 vs. Live t at Angle &#952;, &#966;)</div>
+            <span id="laserReadout" class="font-mono text-[var(--muted-foreground)]">Laser: None (a0=0)</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
+            <div class="md:col-span-4 border border-[var(--border)] rounded p-1.5">
+              <div class="text-xs text-[var(--muted-foreground)] mb-1">Initial Laser |E_L| (t = 0)</div>
+              <canvas id="laserInitCanvas" class="w-full h-[165px] block"></canvas>
+            </div>
+            <div class="md:col-span-8 border border-[var(--border)] rounded p-1.5">
+              <div class="text-xs text-[var(--muted-foreground)] mb-1">Live Laser |E_L| &amp; Wavefront Direction (Current t)</div>
+              <canvas id="laserCanvas" class="w-full h-[165px] block"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 5: Energy History & Energy vs Density Profile -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold">Energy History (at Dumps)</span>
+              <span class="font-semibold">5a. Energy History (at Dumps)</span>
               <span class="text-[var(--muted-foreground)]">KE vs Field E+B</span>
             </div>
-            <canvas id="energyTimeCanvas" class="w-full h-[185px] block"></canvas>
+            <canvas id="energyTimeCanvas" class="w-full h-[180px] block"></canvas>
           </div>
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold">Energy vs. Density Profile</span>
+              <span class="font-semibold">5b. Energy vs. Density Profile</span>
               <span class="text-[var(--muted-foreground)]">&#949;(x) vs n(x)</span>
             </div>
-            <canvas id="energyDensityCanvas" class="w-full h-[185px] block"></canvas>
+            <canvas id="energyDensityCanvas" class="w-full h-[180px] block"></canvas>
           </div>
         </div>
 
@@ -397,7 +520,149 @@
   <script>
     (() => {
       // =====================================================================
-      // 1. In-Place Radix-2 FFT & 3D Separable Spectral Transform
+      // 1. Safe CSP-Compliant Recursive-Descent Math Expression Parser
+      // =====================================================================
+      const EXPR_FUNCS = {
+        sin: (a) => Math.sin(a),
+        cos: (a) => Math.cos(a),
+        tan: (a) => Math.tan(a),
+        exp: (a) => Math.exp(Math.max(-60, Math.min(60, a))),
+        log: (a) => Math.log(Math.max(1e-30, a)),
+        sqrt: (a) => Math.sqrt(Math.max(0, a)),
+        abs: (a) => Math.abs(a),
+        tanh: (a) => Math.tanh(a),
+        cosh: (a) => Math.cosh(Math.max(-30, Math.min(30, a))),
+        sinh: (a) => Math.sinh(Math.max(-30, Math.min(30, a))),
+        floor: (a) => Math.floor(a),
+        ceil: (a) => Math.ceil(a),
+        step: (a) => (a >= 0 ? 1 : 0),
+        gauss: (v, c, s) => Math.exp(-0.5 * ((v - c) / Math.max(1e-9, s)) ** 2),
+        rect: (v, a, b) => (v >= a && v <= b ? 1 : 0),
+        min: (a, b) => Math.min(a, b),
+        max: (a, b) => Math.max(a, b)
+      };
+
+      function compileExpr(src) {
+        const str = String(src || '0').trim();
+        let pos = 0;
+        const skip = () => { while (pos < str.length && /\s/.test(str[pos])) pos++; };
+
+        const parseAdd = () => {
+          let left = parseMul();
+          while (true) {
+            skip();
+            const ch = str[pos];
+            if (ch !== '+' && ch !== '-') break;
+            pos++;
+            const right = parseMul();
+            const prev = left;
+            left = ch === '+' ? (env) => prev(env) + right(env) : (env) => prev(env) - right(env);
+          }
+          return left;
+        };
+
+        const parseMul = () => {
+          let left = parsePow();
+          while (true) {
+            skip();
+            const ch = str[pos];
+            if (ch !== '*' && ch !== '/') break;
+            pos++;
+            const right = parsePow();
+            const prev = left;
+            left = ch === '*'
+              ? (env) => prev(env) * right(env)
+              : (env) => { const d = right(env); return prev(env) / (Math.abs(d) > 1e-30 ? d : 1e-30); };
+          }
+          return left;
+        };
+
+        const parsePow = () => {
+          const base = parseUnary();
+          skip();
+          if (str[pos] === '^') {
+            pos++;
+            const expFn = parsePow();
+            return (env) => Math.pow(base(env), expFn(env));
+          }
+          return base;
+        };
+
+        const parseUnary = () => {
+          skip();
+          if (str[pos] === '-') { pos++; const f = parseUnary(); return (env) => -f(env); }
+          if (str[pos] === '+') { pos++; return parseUnary(); }
+          return parsePrimary();
+        };
+
+        const parsePrimary = () => {
+          skip();
+          if (pos >= str.length) throw new Error('Unexpected end of expression');
+          if (str[pos] === '(') {
+            pos++;
+            const inner = parseAdd();
+            skip();
+            if (str[pos] !== ')') throw new Error('Missing closing )');
+            pos++;
+            return inner;
+          }
+          const numMatch = str.slice(pos).match(/^(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?/);
+          if (numMatch) {
+            pos += numMatch[0].length;
+            const val = parseFloat(numMatch[0]);
+            return () => val;
+          }
+          const idMatch = str.slice(pos).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+          if (idMatch) {
+            const raw = idMatch[0];
+            const id = raw.toLowerCase();
+            pos += raw.length;
+            skip();
+            if (str[pos] === '(') {
+              pos++;
+              const args = [];
+              skip();
+              if (str[pos] !== ')') {
+                while (true) {
+                  args.push(parseAdd());
+                  skip();
+                  if (str[pos] === ',') { pos++; continue; }
+                  break;
+                }
+              }
+              if (str[pos] !== ')') throw new Error('Missing ) in ' + raw + '()');
+              pos++;
+              const fn = EXPR_FUNCS[id];
+              if (!fn) throw new Error('Unknown function: ' + raw);
+              return (env) => fn(...args.map(a => a(env)));
+            }
+            if (id === 'x') return (e) => e.x;
+            if (id === 'y') return (e) => e.y;
+            if (id === 'z') return (e) => e.z;
+            if (id === 'lx') return (e) => e.Lx;
+            if (id === 'ly') return (e) => e.Ly;
+            if (id === 'lz') return (e) => e.Lz;
+            if (id === 'pi') return () => Math.PI;
+            if (id === 'e') return () => Math.E;
+            throw new Error('Unknown variable: ' + raw);
+          }
+          throw new Error('Unexpected token at "' + str.slice(pos, pos + 8) + '"');
+        };
+
+        try {
+          const fn = parseAdd();
+          skip();
+          if (pos < str.length) throw new Error('Trailing characters: "' + str.slice(pos) + '"');
+          const testVal = fn({ x: 0.5, y: 0.5, z: 0.5, Lx: 2, Ly: 2, Lz: 2 });
+          if (!Number.isFinite(testVal)) throw new Error('Non-finite evaluation');
+          return { ok: true, fn, err: '' };
+        } catch (err) {
+          return { ok: false, fn: () => 1, err: err.message };
+        }
+      }
+
+      // =====================================================================
+      // 2. In-Place Radix-2 FFT & 3D Separable Spectral Transform
       // =====================================================================
       function fft1D(re, im, n, dir) {
         if (n <= 1) return;
@@ -422,7 +687,7 @@
               const tr = wr * re[kp] - wi * im[kp];
               const ti = wr * im[kp] + wi * re[kp];
               re[kp] = re[k] - tr; im[kp] = im[k] - ti;
-              re[k] += tr;       im[k] += ti;
+              re[k] += tr; im[k] += ti;
             }
             const nwr = wr * wrStep - wi * wiStep;
             wi = wr * wiStep + wi * wrStep;
@@ -474,7 +739,7 @@
       }
 
       // =====================================================================
-      // 2. Scientific Colormaps
+      // 3. Scientific Colormaps
       // =====================================================================
       const COLORMAP_STOPS = {
         viridis:  [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]],
@@ -487,9 +752,7 @@
         const stops = COLORMAP_STOPS[name] || COLORMAP_STOPS.viridis;
         const clamped = Math.max(0, Math.min(1, t));
         const pos = clamped * (stops.length - 1);
-        const i0 = Math.floor(pos);
-        const i1 = Math.min(stops.length - 1, i0 + 1);
-        const f = pos - i0;
+        const i0 = Math.floor(pos), i1 = Math.min(stops.length - 1, i0 + 1), f = pos - i0;
         return [
           Math.round(stops[i0][0] + f * (stops[i1][0] - stops[i0][0])),
           Math.round(stops[i0][1] + f * (stops[i1][1] - stops[i0][1])),
@@ -498,7 +761,7 @@
       }
 
       // =====================================================================
-      // 3. Simulation State & Presets
+      // 4. Simulation State, IC Deck & Presets
       // =====================================================================
       const SPECIES_TEMPLATES = {
         e_minus:  { label: 'Electron (e-)',   q: -1, m: 1 },
@@ -508,9 +771,27 @@
         beam_e:   { label: 'Beam Electron',   q: -1, m: 1 }
       };
 
+      const IC_TEMPLATES = {
+        uniform:        { nx: '1', ny: '1', nz: '1', nxyz: '1' },
+        gauss_slab:     { nx: 'gauss(x, 0.5*Lx, 0.18*Lx)', ny: '1', nz: '1', nxyz: '1' },
+        tanh_ramp:      { nx: '0.5*(1 + tanh((x - 0.28*Lx)/(0.08*Lx)))', ny: '1', nz: '1', nxyz: '1' },
+        hollow_channel: { nx: '1', ny: '0.3 + 0.7*((y - 0.5*Ly)/(0.5*Ly))^2', nz: '1', nxyz: '1' },
+        dual_clump:     { nx: 'gauss(x, 0.3*Lx, 0.1*Lx) + gauss(x, 0.7*Lx, 0.1*Lx)', ny: '1', nz: '1', nxyz: '1' },
+        sin_wave:       { nx: '1 + 0.35*sin(2*pi*x/Lx)', ny: '1', nz: '1', nxyz: '1' },
+        shear_flow:     { vdx: '0.28*cos(2*pi*y/Ly)' },
+        hot_core:       { vth: '0.02 + 0.06*gauss(x, 0.5*Lx, 0.18*Lx)' }
+      };
+
+      const makeDefaultSpecies = (overrides) => ({
+        enabled: true, type: 'e_minus', q: -1, m: 1, npart: 4096, n0: 0.5,
+        nxExpr: '1', nyExpr: '1', nzExpr: '1', nxyzExpr: '1',
+        vdxExpr: '0', vdyExpr: '0', vdzExpr: '0', vthExpr: '0.025',
+        ...overrides
+      });
+
       const state = {
         ndim: 2,
-        nx: 64, ny: 64, nz: 1,
+        nx: 128, ny: 128, nz: 32,
         lx: 2.0, ly: 2.0, lz: 2.0,
         plasmaDensity: 1.0,
         cLight: 2.0,
@@ -518,10 +799,10 @@
         tEnd: 20.0,
         dumpInterval: 10,
         stopAtTend: false,
+        subSteps: 1,
         electromagnetic: false,
         relativistic: true,
-        autoNeutralize: true,
-        totalParticles: 4096,
+        neutralizeMode: 'local',
         perturbAmp: 0.008,
         perturbMode: [1, 1, 0],
         phenomenon: 'two_stream',
@@ -530,12 +811,15 @@
         laserK: 16.0,
         laserSigma: 0.22,
         laserW0: 0.45,
+        laserThetaDeg: 0,
+        laserPhiDeg: 0,
+        laserOrigin: [0.20, 0.50, 0.50],
         laserPol: 'y',
         species: [
-          { enabled: true,  type: 'e_minus', q: -1, m: 1,    frac: 0.5, vdx:  0.22, vdy: 0.0, vdz: 0.0, vth: 0.025 },
-          { enabled: true,  type: 'beam_e',  q: -1, m: 1,    frac: 0.5, vdx: -0.22, vdy: 0.0, vdz: 0.0, vth: 0.025 },
-          { enabled: false, type: 'heavy',   q:  1, m: 100,  frac: 1.0, vdx:  0.0,  vdy: 0.0, vdz: 0.0, vth: 0.005 },
-          { enabled: false, type: 'e_plus',  q:  1, m: 1,    frac: 0.5, vdx:  0.0,  vdy: 0.0, vdz: 0.0, vth: 0.03 }
+          makeDefaultSpecies({ enabled: true,  type: 'e_minus', q: -1, m: 1,   npart: 4096, n0: 0.5, vdxExpr: '0.22',  vthExpr: '0.025' }),
+          makeDefaultSpecies({ enabled: true,  type: 'beam_e',  q: -1, m: 1,   npart: 4096, n0: 0.5, vdxExpr: '-0.22', vthExpr: '0.025' }),
+          makeDefaultSpecies({ enabled: false, type: 'heavy',   q:  1, m: 100, npart: 2048, n0: 1.0, vdxExpr: '0',     vthExpr: '0.005' }),
+          makeDefaultSpecies({ enabled: false, type: 'e_plus',  q:  1, m: 1,   npart: 2048, n0: 0.5, vdxExpr: '0',     vthExpr: '0.03'  })
         ]
       };
 
@@ -543,87 +827,65 @@
         state.phenomenon = name;
         state.laserType = 'none';
         state.laserA0 = 0.0;
+        state.laserThetaDeg = 0;
+        state.laserPhiDeg = 0;
+
         if (name === 'two_stream') {
-          state.electromagnetic = false;
-          state.autoNeutralize = true;
-          state.perturbAmp = 0.008;
-          state.perturbMode = [1, 1, 0];
-          state.species[0] = { enabled: true,  type: 'e_minus', q: -1, m: 1,   frac: 0.5, vdx:  0.22, vdy: 0, vdz: 0, vth: 0.025 };
-          state.species[1] = { enabled: true,  type: 'beam_e',  q: -1, m: 1,   frac: 0.5, vdx: -0.22, vdy: 0, vdz: 0, vth: 0.025 };
-          state.species[2].enabled = false;
-          state.species[3].enabled = false;
+          state.electromagnetic = false; state.neutralizeMode = 'local'; state.perturbAmp = 0.008; state.perturbMode = [1, 1, 0];
+          state.species[0] = makeDefaultSpecies({ enabled: true,  type: 'e_minus', q: -1, m: 1, npart: 4096, n0: 0.5, vdxExpr: '0.22',  vthExpr: '0.025' });
+          state.species[1] = makeDefaultSpecies({ enabled: true,  type: 'beam_e',  q: -1, m: 1, npart: 4096, n0: 0.5, vdxExpr: '-0.22', vthExpr: '0.025' });
+          state.species[2].enabled = false; state.species[3].enabled = false;
         } else if (name === 'bump_on_tail') {
-          state.electromagnetic = false;
-          state.autoNeutralize = true;
-          state.perturbAmp = 0.008;
-          state.perturbMode = [2, 1, 0];
-          state.species[0] = { enabled: true,  type: 'e_minus', q: -1, m: 1,   frac: 0.85, vdx: -0.05, vdy: 0, vdz: 0, vth: 0.05 };
-          state.species[1] = { enabled: true,  type: 'beam_e',  q: -1, m: 1,   frac: 0.15, vdx:  0.30, vdy: 0, vdz: 0, vth: 0.025 };
-          state.species[2].enabled = false;
-          state.species[3].enabled = false;
+          state.electromagnetic = false; state.neutralizeMode = 'local'; state.perturbAmp = 0.008; state.perturbMode = [2, 1, 0];
+          state.species[0] = makeDefaultSpecies({ enabled: true, type: 'e_minus', q: -1, m: 1, npart: 5120, n0: 0.85, vdxExpr: '-0.05', vthExpr: '0.05' });
+          state.species[1] = makeDefaultSpecies({ enabled: true, type: 'beam_e',  q: -1, m: 1, npart: 1024, n0: 0.15, vdxExpr: '0.30',  vthExpr: '0.025' });
+          state.species[2].enabled = false; state.species[3].enabled = false;
         } else if (name === 'landau') {
-          state.electromagnetic = false;
-          state.autoNeutralize = true;
-          state.perturbAmp = 0.04;
-          state.perturbMode = [2, 0, 0];
-          state.species[0] = { enabled: true,  type: 'e_minus', q: -1, m: 1,   frac: 1.0, vdx: 0, vdy: 0, vdz: 0, vth: 0.12 };
-          state.species[1].enabled = false;
-          state.species[2].enabled = false;
-          state.species[3].enabled = false;
+          state.electromagnetic = false; state.neutralizeMode = 'local'; state.perturbAmp = 0.04; state.perturbMode = [2, 0, 0];
+          state.species[0] = makeDefaultSpecies({ enabled: true, type: 'e_minus', q: -1, m: 1, npart: 6144, n0: 1.0, nxExpr: '1 + 0.15*cos(2*pi*x/Lx)', vdxExpr: '0', vthExpr: '0.12' });
+          state.species[1].enabled = false; state.species[2].enabled = false; state.species[3].enabled = false;
         } else if (name === 'weibel') {
-          state.electromagnetic = true;
-          state.autoNeutralize = true;
-          state.perturbAmp = 0.006;
-          state.perturbMode = [0, 1, 0];
-          state.species[0] = { enabled: true,  type: 'e_minus', q: -1, m: 1,   frac: 0.5, vdx:  0.55, vdy: 0, vdz: 0, vth: 0.03 };
-          state.species[1] = { enabled: true,  type: 'beam_e',  q: -1, m: 1,   frac: 0.5, vdx: -0.55, vdy: 0, vdz: 0, vth: 0.03 };
-          state.species[2].enabled = false;
-          state.species[3].enabled = false;
+          state.electromagnetic = true; state.neutralizeMode = 'local'; state.perturbAmp = 0.006; state.perturbMode = [0, 1, 0];
+          state.species[0] = makeDefaultSpecies({ enabled: true, type: 'e_minus', q: -1, m: 1, npart: 4096, n0: 0.5, vdxExpr: '0.55',  vthExpr: '0.03' });
+          state.species[1] = makeDefaultSpecies({ enabled: true, type: 'beam_e',  q: -1, m: 1, npart: 4096, n0: 0.5, vdxExpr: '-0.55', vthExpr: '0.03' });
+          state.species[2].enabled = false; state.species[3].enabled = false;
         } else if (name === 'laser_wakefield') {
-          state.electromagnetic = true;
-          state.autoNeutralize = false;
+          state.electromagnetic = true; state.neutralizeMode = 'none';
           state.laserType = state.ndim >= 2 ? 'focused_beam' : 'gaussian_pulse';
-          state.laserA0 = 1.25;
-          state.laserK = 16.0;
-          state.laserSigma = 0.22;
-          state.laserW0 = 0.45;
+          state.laserA0 = 1.25; state.laserK = 16.0; state.laserSigma = 0.22; state.laserW0 = 0.45;
+          state.laserThetaDeg = state.ndim >= 2 ? 15 : 0; state.laserPhiDeg = 0;
+          state.laserOrigin = [0.20, 0.40, 0.50];
           state.perturbAmp = 0.0;
-          state.species[0] = { enabled: true,  type: 'e_minus', q: -1, m: 1,   frac: 1.0, vdx: 0, vdy: 0, vdz: 0, vth: 0.02 };
+          const ramp = '0.5*(1 + tanh((x - 0.28*Lx)/(0.08*Lx)))';
+          state.species[0] = makeDefaultSpecies({ enabled: true, type: 'e_minus', q: -1, m: 1,   npart: 6144, n0: 1.0, nxExpr: ramp, vdxExpr: '0', vthExpr: '0.02' });
           state.species[1].enabled = false;
-          state.species[2] = { enabled: true,  type: 'heavy',   q:  1, m: 400, frac: 1.0, vdx: 0, vdy: 0, vdz: 0, vth: 0.002 };
+          state.species[2] = makeDefaultSpecies({ enabled: true, type: 'heavy',   q:  1, m: 400, npart: 2048, n0: 1.0, nxExpr: ramp, vdxExpr: '0', vthExpr: '0.002' });
           state.species[3].enabled = false;
         } else if (name === 'ion_acoustic') {
-          state.electromagnetic = false;
-          state.autoNeutralize = false;
-          state.perturbAmp = 0.015;
-          state.perturbMode = [1, 1, 0];
-          state.species[0] = { enabled: true,  type: 'e_minus', q: -1, m: 1,   frac: 1.0, vdx: 0.25, vdy: 0, vdz: 0, vth: 0.08 };
+          state.electromagnetic = false; state.neutralizeMode = 'none'; state.perturbAmp = 0.015; state.perturbMode = [1, 1, 0];
+          state.species[0] = makeDefaultSpecies({ enabled: true, type: 'e_minus', q: -1, m: 1,   npart: 4096, n0: 1.0, vdxExpr: '0.25', vthExpr: '0.08' });
           state.species[1].enabled = false;
-          state.species[2] = { enabled: true,  type: 'heavy',   q:  1, m: 100, frac: 1.0, vdx: 0.0,  vdy: 0, vdz: 0, vth: 0.005 };
+          state.species[2] = makeDefaultSpecies({ enabled: true, type: 'heavy',   q:  1, m: 100, npart: 4096, n0: 1.0, vdxExpr: '0',    vthExpr: '0.005' });
           state.species[3].enabled = false;
         } else if (name === 'langmuir') {
-          state.electromagnetic = false;
-          state.autoNeutralize = true;
-          state.perturbAmp = 0.05;
-          state.perturbMode = [1, 1, 0];
-          state.species[0] = { enabled: true,  type: 'e_minus', q: -1, m: 1,   frac: 1.0, vdx: 0, vdy: 0, vdz: 0, vth: 0.015 };
-          state.species[1].enabled = false;
-          state.species[2].enabled = false;
-          state.species[3].enabled = false;
+          state.electromagnetic = false; state.neutralizeMode = 'local'; state.perturbAmp = 0.05; state.perturbMode = [1, 1, 0];
+          state.species[0] = makeDefaultSpecies({ enabled: true, type: 'e_minus', q: -1, m: 1, npart: 6144, n0: 1.0, vdxExpr: '0', vthExpr: '0.015' });
+          state.species[1].enabled = false; state.species[2].enabled = false; state.species[3].enabled = false;
         }
       }
 
       // =====================================================================
-      // 4. Simulation Buffers & Engine
+      // 5. Simulation Buffers, Expression Compiler & Initial-State Snapshots
       // =====================================================================
       let px, py, pz, ux, uy, uz, pQ, pM, pSp;
       let nTotal = 0;
-      let rho, neGrid, niGrid, keGrid, jx, jy, jz, ex, ey, ez, bx, by, bz;
-      let ekRe, ekIm, bkRe, bkIm; // 3 components each
-      let workRe, workIm, rhoRe, rhoIm, jRe, jIm;
-      let dx = 0.1, dy = 1.0, dz = 1.0, cellVol = 0.1, domainVol = 1.0, bgRho = 0.0;
+      let rho, bgRhoGrid, neGrid, niGrid, keGrid, jx, jy, jz, ex, ey, ez, bx, by, bz;
+      let ekRe, ekIm, bkRe, bkIm, workRe, workIm, rhoRe, rhoIm, jRe, jIm;
+      let initSnapshots = null; // Stores t=0 snapshots of density, fields, laser, particle hists
+      let dx = 0.1, dy = 1.0, dz = 1.0, cellVol = 0.1, domainVol = 1.0;
       let simStep = 0, simTime = 0, initialE0 = 0, running = true;
       let dumps = [];
+      const HIST_BINS = 64;
 
       function makeRng(seed) {
         let a = seed >>> 0;
@@ -635,6 +897,133 @@
         };
       }
 
+      function getLaserBasis() {
+        const th = (state.laserThetaDeg || 0) * Math.PI / 180;
+        const ph = state.ndim === 3 ? (state.laserPhiDeg || 0) * Math.PI / 180 : 0;
+        let kDir, e1;
+        if (state.ndim === 1) {
+          kDir = [Math.cos(th) >= 0 ? 1 : -1, 0, 0];
+          e1 = [0, 1, 0];
+        } else {
+          kDir = [Math.cos(th) * Math.cos(ph), Math.sin(th) * Math.cos(ph), Math.sin(ph)];
+          e1 = [-Math.sin(th), Math.cos(th), 0];
+        }
+        const e2 = [
+          kDir[1]*e1[2] - kDir[2]*e1[1],
+          kDir[2]*e1[0] - kDir[0]*e1[2],
+          kDir[0]*e1[1] - kDir[1]*e1[0]
+        ];
+        return { kDir, e1, e2 };
+      }
+
+      function evalLaserAt(x, y, z, tNow) {
+        if (state.laserType === 'none' || state.laserA0 <= 0) return [0, 0, 0, 0, 0, 0];
+        const c = state.cLight, lx = state.lx, ly = state._lyActive, lz = state._lzActive;
+        const kL = state.laserK, om = c * kL, amp = state.laserA0 * c * om;
+        const { kDir, e1, e2 } = getLaserBasis();
+
+        const x0 = (state.laserOrigin[0] ?? 0.2) * lx;
+        const y0 = state.ndim >= 2 ? (state.laserOrigin[1] ?? 0.5) * ly : 0.5;
+        const z0 = state.ndim === 3 ? (state.laserOrigin[2] ?? 0.5) * lz : 0.5;
+
+        const rx = x - x0;
+        const ry = state.ndim >= 2 ? y - y0 : 0;
+        const rz = state.ndim === 3 ? z - z0 : 0;
+
+        const sLong = rx * kDir[0] + ry * kDir[1] + rz * kDir[2];
+        const rPerp2 = Math.max(0, (rx*rx + ry*ry + rz*rz) - sLong * sLong);
+        const sShift = sLong - c * tNow;
+        const sig = Math.max(0.02, state.laserSigma), w0 = Math.max(0.04, state.laserW0);
+
+        let env = 1.0, phase = 0.0, eT1 = 0.0, eT2 = 0.0;
+        if (state.laserType === 'gaussian_cw') {
+          phase = kL * sShift;
+          eT1 = amp * Math.sin(phase); eT2 = amp * Math.cos(phase);
+        } else if (state.laserType === 'gaussian_pulse') {
+          env = Math.exp(-0.5 * (sShift / sig) ** 2);
+          phase = kL * sShift;
+          eT1 = amp * env * Math.sin(phase); eT2 = amp * env * Math.cos(phase);
+        } else if (state.laserType === 'chirped_pulse') {
+          env = Math.exp(-0.5 * (sShift / sig) ** 2);
+          phase = kL * sShift + 1.5 * sShift * sShift;
+          eT1 = amp * env * Math.sin(phase); eT2 = amp * env * Math.cos(phase);
+        } else if (state.laserType === 'standing_beat') {
+          eT1 = amp * Math.cos(kL * sLong) * Math.sin(-om * tNow);
+          const bScale = amp * Math.sin(kL * sLong) * Math.cos(-om * tNow) / c;
+          const el = [eT1 * e1[0], eT1 * e1[1], eT1 * e1[2]];
+          const kxe1 = [kDir[1]*e1[2] - kDir[2]*e1[1], kDir[2]*e1[0] - kDir[0]*e1[2], kDir[0]*e1[1] - kDir[1]*e1[0]];
+          return [el[0], el[1], el[2], bScale*kxe1[0], bScale*kxe1[1], bScale*kxe1[2]];
+        } else if (state.laserType === 'focused_beam') {
+          env = Math.exp(-0.5 * (sShift / sig) ** 2) * Math.exp(-rPerp2 / (w0 * w0));
+          phase = kL * sShift;
+          eT1 = amp * env * Math.sin(phase); eT2 = amp * env * Math.cos(phase);
+        }
+
+        let el;
+        if (state.laserPol === 'z') el = [eT1 * e2[0], eT1 * e2[1], eT1 * e2[2]];
+        else if (state.laserPol === 'circ') {
+          el = [0.7071 * (eT1*e1[0] + eT2*e2[0]), 0.7071 * (eT1*e1[1] + eT2*e2[1]), 0.7071 * (eT1*e1[2] + eT2*e2[2])];
+        } else el = [eT1 * e1[0], eT1 * e1[1], eT1 * e1[2]];
+
+        const bl = [
+          (kDir[1]*el[2] - kDir[2]*el[1]) / c,
+          (kDir[2]*el[0] - kDir[0]*el[2]) / c,
+          (kDir[0]*el[1] - kDir[1]*el[0]) / c
+        ];
+        return [el[0], el[1], el[2], bl[0], bl[1], bl[2]];
+      }
+
+      function computeParticleHistograms(axisMode) {
+        const hists = state.species.map(() => new Float64Array(HIST_BINS));
+        const c2 = state.cLight * state.cLight;
+        let maxAxis = axisMode === 'x' ? state.lx : (axisMode === 'y' ? state._lyActive : (axisMode === 'z' ? state._lzActive : 0.6));
+        let minAxis = 0;
+
+        if (axisMode === 'vx' || axisMode === 'speed') {
+          let vPeak = 0.3;
+          for (let p = 0; p < nTotal; p += 4) {
+            const gf = state.relativistic ? Math.sqrt(1 + (ux[p]*ux[p] + uy[p]*uy[p] + uz[p]*uz[p]) / c2) : 1;
+            const vm = Math.sqrt(ux[p]*ux[p] + uy[p]*uy[p] + uz[p]*uz[p]) / gf;
+            if (vm > vPeak) vPeak = vm;
+          }
+          vPeak *= 1.2;
+          minAxis = axisMode === 'vx' ? -vPeak : 0;
+          maxAxis = vPeak;
+        }
+
+        const span = Math.max(1e-6, maxAxis - minAxis);
+        for (let p = 0; p < nTotal; p++) {
+          let val = 0;
+          if (axisMode === 'x') val = px[p];
+          else if (axisMode === 'y') val = py[p];
+          else if (axisMode === 'z') val = pz[p];
+          else {
+            const gf = state.relativistic ? Math.sqrt(1 + (ux[p]*ux[p] + uy[p]*uy[p] + uz[p]*uz[p]) / c2) : 1;
+            val = axisMode === 'vx'
+              ? ux[p] / gf
+              : Math.sqrt(ux[p]*ux[p] + uy[p]*uy[p] + uz[p]*uz[p]) / gf;
+          }
+          const bin = Math.max(0, Math.min(HIST_BINS - 1, Math.floor(((val - minAxis) / span) * HIST_BINS)));
+          hists[pSp[p]][bin] += Math.abs(pQ[p]) / cellVol;
+        }
+        return { hists, minAxis, maxAxis };
+      }
+
+      function computeLaserSliceGrid(tSnap, zSliceIdx) {
+        const nx = state.nx, ny = state._nyActive, nz = state._nzActive;
+        const arr = new Float64Array(nx * ny);
+        const zc = state.ndim === 3 ? (zSliceIdx + 0.5) * dz : 0.5;
+        for (let iy = 0; iy < ny; iy++) {
+          const yc = state.ndim >= 2 ? (iy + 0.5) * dy : 0.5;
+          for (let ix = 0; ix < nx; ix++) {
+            const xc = (ix + 0.5) * dx;
+            const [e0, e1, e2] = evalLaserAt(xc, yc, zc, tSnap);
+            arr[iy * nx + ix] = Math.sqrt(e0*e0 + e1*e1 + e2*e2);
+          }
+        }
+        return arr;
+      }
+
       function initSim() {
         const nx = state.nx;
         const ny = state.ndim >= 2 ? state.ny : 1;
@@ -642,10 +1031,8 @@
         const lx = state.lx;
         const ly = state.ndim >= 2 ? state.ly : 1.0;
         const lz = state.ndim === 3 ? state.lz : 1.0;
-        state._nyActive = ny;
-        state._nzActive = nz;
-        state._lyActive = ly;
-        state._lzActive = lz;
+        state._nyActive = ny; state._nzActive = nz;
+        state._lyActive = ly; state._lzActive = lz;
 
         dx = lx / nx; dy = ly / ny; dz = lz / nz;
         cellVol = dx * dy * dz;
@@ -653,6 +1040,7 @@
 
         const nCell = nx * ny * nz;
         rho = new Float64Array(nCell);
+        bgRhoGrid = new Float64Array(nCell);
         neGrid = new Float64Array(nCell);
         niGrid = new Float64Array(nCell);
         keGrid = new Float64Array(nCell);
@@ -669,25 +1057,13 @@
         jRe = [new Float64Array(nCell), new Float64Array(nCell), new Float64Array(nCell)];
         jIm = [new Float64Array(nCell), new Float64Array(nCell), new Float64Array(nCell)];
 
-        const active = state.species.map((s, idx) => ({ s, idx })).filter(o => o.s.enabled);
+        const active = state.species.map((s, idx) => ({ s, idx })).filter(o => o.s.enabled && o.s.npart > 0);
         if (active.length === 0) active.push({ s: state.species[0], idx: 0 });
-
-        let sumFrac = 0;
-        for (const o of active) sumFrac += Math.max(0.01, o.s.frac);
-
-        const counts = active.map(o => Math.max(64, Math.round(state.totalParticles * Math.max(0.01, o.s.frac) / sumFrac)));
-        nTotal = counts.reduce((a, b) => a + b, 0);
+        nTotal = active.reduce((acc, o) => acc + Math.max(16, Math.floor(o.s.npart)), 0);
 
         px = new Float64Array(nTotal); py = new Float64Array(nTotal); pz = new Float64Array(nTotal);
         ux = new Float64Array(nTotal); uy = new Float64Array(nTotal); uz = new Float64Array(nTotal);
         pQ = new Float64Array(nTotal); pM = new Float64Array(nTotal); pSp = new Uint8Array(nTotal);
-
-        bgRho = 0.0;
-        if (state.autoNeutralize) {
-          for (const o of active) {
-            bgRho -= o.s.q * o.s.frac * state.plasmaDensity;
-          }
-        }
 
         const rand = makeRng(1729);
         const gauss = () => {
@@ -695,41 +1071,90 @@
           return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
         };
 
-        let ptr = 0;
+        bgRhoGrid.fill(0);
         const c2 = state.cLight * state.cLight;
-        for (let ai = 0; ai < active.length; ai++) {
-          const sp = active[ai].s;
-          const spId = active[ai].idx;
-          const cnt = counts[ai];
-          const qMacro = sp.q * sp.frac * state.plasmaDensity * domainVol / cnt;
-          const mMacro = sp.m * sp.frac * state.plasmaDensity * domainVol / cnt;
+        let ptr = 0;
+
+        for (const o of active) {
+          const sp = o.s, spId = o.idx;
+          const cnt = Math.max(16, Math.floor(sp.npart));
+          const fnX = compileExpr(sp.nxExpr).fn;
+          const fnY = state.ndim >= 2 ? compileExpr(sp.nyExpr).fn : () => 1;
+          const fnZ = state.ndim === 3 ? compileExpr(sp.nzExpr).fn : () => 1;
+          const fnXYZ = compileExpr(sp.nxyzExpr).fn;
+          const fnVdx = compileExpr(sp.vdxExpr).fn;
+          const fnVdy = compileExpr(sp.vdyExpr).fn;
+          const fnVdz = compileExpr(sp.vdzExpr).fn;
+          const fnVth = compileExpr(sp.vthExpr).fn;
+
+          const evalDens = (x, y, z) => {
+            const env = { x, y, z, Lx: lx, Ly: ly, Lz: lz };
+            return Math.max(0, sp.n0 * state.plasmaDensity * fnX(env) * fnY(env) * fnZ(env) * fnXYZ(env));
+          };
+
+          // Evaluate density on grid to normalize & build spatial neutralizing background
+          const spGrid = new Float64Array(nCell);
+          let nMax = 0, nSum = 0;
+          for (let iz = 0; iz < nz; iz++) {
+            const zc = state.ndim === 3 ? (iz + 0.5) * dz : 0.5;
+            for (let iy = 0; iy < ny; iy++) {
+              const yc = state.ndim >= 2 ? (iy + 0.5) * dy : 0.5;
+              const base = (iz * ny + iy) * nx;
+              for (let ix = 0; ix < nx; ix++) {
+                const xc = (ix + 0.5) * dx;
+                const d = evalDens(xc, yc, zc);
+                spGrid[base + ix] = d;
+                nSum += d;
+                if (d > nMax) nMax = d;
+              }
+            }
+          }
+          let nMean = nSum / nCell;
+          if (nMax <= 1e-12) {
+            nMean = sp.n0 * state.plasmaDensity;
+            nMax = nMean;
+            spGrid.fill(nMean);
+          }
+
+          if (state.neutralizeMode === 'local') {
+            for (let i = 0; i < nCell; i++) bgRhoGrid[i] -= sp.q * spGrid[i];
+          } else if (state.neutralizeMode === 'uniform') {
+            for (let i = 0; i < nCell; i++) bgRhoGrid[i] -= sp.q * nMean;
+          }
+
+          const qMacro = sp.q * nMean * domainVol / cnt;
+          const mMacro = sp.m * nMean * domainVol / cnt;
 
           for (let k = 0; k < cnt; k++) {
             pSp[ptr] = spId;
             pQ[ptr] = qMacro;
             pM[ptr] = mMacro;
 
-            let x0 = rand() * lx;
-            let y0 = state.ndim >= 2 ? rand() * ly : 0.5;
-            let z0 = state.ndim === 3 ? rand() * lz : 0.5;
-            const phase = 2 * Math.PI * (
-              state.perturbMode[0] * x0 / lx +
-              (state.ndim >= 2 ? state.perturbMode[1] * y0 / ly : 0) +
-              (state.ndim === 3 ? state.perturbMode[2] * z0 / lz : 0)
-            );
-            x0 = ((x0 + state.perturbAmp * lx * Math.sin(phase)) % lx + lx) % lx;
-            px[ptr] = x0; py[ptr] = y0; pz[ptr] = z0;
+            let xc = 0, yc = 0.5, zc = 0.5;
+            for (let tries = 0; tries < 200; tries++) {
+              xc = rand() * lx;
+              yc = state.ndim >= 2 ? rand() * ly : 0.5;
+              zc = state.ndim === 3 ? rand() * lz : 0.5;
+              if (rand() * (nMax * 1.05) <= evalDens(xc, yc, zc)) break;
+            }
 
-            let vx = sp.vdx + sp.vth * gauss();
-            let vy = sp.vdy + sp.vth * gauss();
-            let vz = sp.vdz + sp.vth * gauss();
+            const phase = 2 * Math.PI * (
+              state.perturbMode[0] * xc / lx +
+              (state.ndim >= 2 ? state.perturbMode[1] * yc / ly : 0) +
+              (state.ndim === 3 ? state.perturbMode[2] * zc / lz : 0)
+            );
+            xc = ((xc + state.perturbAmp * lx * Math.sin(phase)) % lx + lx) % lx;
+            px[ptr] = xc; py[ptr] = yc; pz[ptr] = zc;
+
+            const env = { x: xc, y: yc, z: zc, Lx: lx, Ly: ly, Lz: lz };
+            const vth = Math.max(0, fnVth(env));
+            let vx = fnVdx(env) + vth * gauss();
+            let vy = fnVdy(env) + vth * gauss();
+            let vz = fnVdz(env) + vth * gauss();
+
             if (state.relativistic) {
-              const v2 = vx * vx + vy * vy + vz * vz;
-              const maxV2 = 0.98 * c2;
-              if (v2 > maxV2) {
-                const sc = Math.sqrt(maxV2 / v2);
-                vx *= sc; vy *= sc; vz *= sc;
-              }
+              const v2 = vx*vx + vy*vy + vz*vz, maxV2 = 0.98 * c2;
+              if (v2 > maxV2) { const sc = Math.sqrt(maxV2 / v2); vx *= sc; vy *= sc; vz *= sc; }
               const g = 1.0 / Math.sqrt(1.0 - (vx*vx + vy*vy + vz*vz) / c2);
               ux[ptr] = g * vx; uy[ptr] = g * vy; uz[ptr] = g * vz;
             } else {
@@ -744,13 +1169,39 @@
         solveFields(false);
         recordDump(true);
         syncSliceSlider();
+
+        // Capture t=0 Initial Condition Snapshots for Standalone Graphs
+        const zMid = Math.floor(nz / 2);
+        initSnapshots = {
+          ne: new Float64Array(neGrid),
+          ni: new Float64Array(niGrid),
+          rho: new Float64Array(rho),
+          emag: new Float64Array(nCell),
+          bmag: new Float64Array(nCell),
+          edens: new Float64Array(nCell),
+          laserSlice: computeLaserSliceGrid(0.0, zMid),
+          partHists: {
+            x: computeParticleHistograms('x'),
+            y: computeParticleHistograms('y'),
+            z: computeParticleHistograms('z'),
+            vx: computeParticleHistograms('vx'),
+            speed: computeParticleHistograms('speed')
+          }
+        };
+        for (let i = 0; i < nCell; i++) {
+          const em = Math.sqrt(ex[i]*ex[i] + ey[i]*ey[i] + ez[i]*ez[i]);
+          const bm = Math.sqrt(bx[i]*bx[i] + by[i]*by[i] + bz[i]*bz[i]);
+          initSnapshots.emag[i] = em;
+          initSnapshots.bmag[i] = bm;
+          initSnapshots.edens[i] = keGrid[i] + 0.5 * (em*em + c2*bm*bm);
+        }
       }
 
       function depositSources() {
         const nx = state.nx, ny = state._nyActive, nz = state._nzActive;
         const dim = state.ndim, invV = 1.0 / cellVol, c2 = state.cLight * state.cLight;
 
-        rho.fill(bgRho);
+        rho.set(bgRhoGrid);
         neGrid.fill(0); niGrid.fill(0); keGrid.fill(0);
         jx.fill(0); jy.fill(0); jz.fill(0);
 
@@ -765,7 +1216,6 @@
             iy0 = ((by0 % ny) + ny) % ny; iy1 = (iy0 + 1) % ny;
             wy0 = 1.0 - fy; wy1 = fy;
           }
-
           let iz0 = 0, iz1 = 0, wz0 = 1.0, wz1 = 0.0;
           if (dim === 3) {
             const gz = pz[p] / dz, bz0 = Math.floor(gz), fz = gz - bz0;
@@ -783,31 +1233,20 @@
             keP = 0.5 * pM[p] * u2;
           }
 
-          const qp = pQ[p];
-          const isElec = qp < 0;
-          const absQ = Math.abs(qp);
-
-          const zCount = dim === 3 ? 2 : 1;
-          const yCount = dim >= 2 ? 2 : 1;
+          const qp = pQ[p], isElec = qp < 0, absQ = Math.abs(qp);
+          const zCount = dim === 3 ? 2 : 1, yCount = dim >= 2 ? 2 : 1;
           for (let cz = 0; cz < zCount; cz++) {
-            const iz = cz === 0 ? iz0 : iz1;
-            const wz = cz === 0 ? wz0 : wz1;
-            const zBase = iz * ny;
+            const iz = cz === 0 ? iz0 : iz1, wz = cz === 0 ? wz0 : wz1, zBase = iz * ny;
             for (let cy = 0; cy < yCount; cy++) {
-              const iy = cy === 0 ? iy0 : iy1;
-              const wy = cy === 0 ? wy0 : wy1;
-              const yBase = (zBase + iy) * nx;
+              const iy = cy === 0 ? iy0 : iy1, wy = cy === 0 ? wy0 : wy1, yBase = (zBase + iy) * nx;
               const wyz = wy * wz * invV;
               for (let cx = 0; cx < 2; cx++) {
                 const idx = yBase + (cx === 0 ? ix0 : ix1);
                 const w = (cx === 0 ? wx0 : wx1) * wyz;
                 rho[idx] += qp * w;
-                jx[idx] += qp * vx * w;
-                jy[idx] += qp * vy * w;
-                jz[idx] += qp * vz * w;
+                jx[idx] += qp * vx * w; jy[idx] += qp * vy * w; jz[idx] += qp * vz * w;
                 keGrid[idx] += keP * w;
-                if (isElec) neGrid[idx] += absQ * w;
-                else niGrid[idx] += qp * w;
+                if (isElec) neGrid[idx] += absQ * w; else niGrid[idx] += qp * w;
               }
             }
           }
@@ -817,7 +1256,7 @@
       function solveFields(stepEM) {
         const nx = state.nx, ny = state._nyActive, nz = state._nzActive;
         const lx = state.lx, ly = state._lyActive, lz = state._lzActive;
-        const nCell = nx * ny * nz, c = state.cLight, dt = state.dt;
+        const c = state.cLight, dt = state.dt;
 
         rhoRe.set(rho); rhoIm.fill(0);
         fft3D(rhoRe, rhoIm, nx, ny, nz, 1);
@@ -845,29 +1284,21 @@
               const [kx, kxd] = kVal(ix, nx, lx);
               const k2 = kx*kx + ky*ky + kz*kz;
               if (k2 <= 0) {
-                for (let cp = 0; cp < 3; cp++) {
-                  ekRe[cp][id] = 0; ekIm[cp][id] = 0;
-                  bkRe[cp][id] = 0; bkIm[cp][id] = 0;
-                }
+                for (let cp = 0; cp < 3; cp++) { ekRe[cp][id] = 0; ekIm[cp][id] = 0; bkRe[cp][id] = 0; bkIm[cp][id] = 0; }
                 continue;
               }
-
-              // E_par = -i * k_deriv * rho_hat / k^2
               const rR = rhoRe[id], rI = rhoIm[id], invK2 = 1.0 / k2;
-              const epR0 =  kxd * rI * invK2, epI0 = -kxd * rR * invK2;
-              const epR1 =  kyd * rI * invK2, epI1 = -kyd * rR * invK2;
-              const epR2 =  kzd * rI * invK2, epI2 = -kzd * rR * invK2;
+              const epR0 = kxd * rI * invK2, epI0 = -kxd * rR * invK2;
+              const epR1 = kyd * rI * invK2, epI1 = -kyd * rR * invK2;
+              const epR2 = kzd * rI * invK2, epI2 = -kzd * rR * invK2;
 
               if (!stepEM) {
                 ekRe[0][id] = epR0; ekIm[0][id] = epI0;
                 ekRe[1][id] = epR1; ekIm[1][id] = epI1;
                 ekRe[2][id] = epR2; ekIm[2][id] = epI2;
-                bkRe[0][id] = 0; bkIm[0][id] = 0;
-                bkRe[1][id] = 0; bkIm[1][id] = 0;
-                bkRe[2][id] = 0; bkIm[2][id] = 0;
+                bkRe[0][id] = 0; bkIm[0][id] = 0; bkRe[1][id] = 0; bkIm[1][id] = 0; bkRe[2][id] = 0; bkIm[2][id] = 0;
               } else {
-                const kmag = Math.sqrt(k2), om = c * kmag;
-                const cosO = Math.cos(om * dt), sinO = Math.sin(om * dt);
+                const kmag = Math.sqrt(k2), om = c * kmag, cosO = Math.cos(om * dt), sinO = Math.sin(om * dt);
                 const kdotjR = (kx*jRe[0][id] + ky*jRe[1][id] + kz*jRe[2][id]) * invK2;
                 const kdotjI = (kx*jIm[0][id] + ky*jIm[1][id] + kz*jIm[2][id]) * invK2;
                 const jpR0 = jRe[0][id] - kx*kdotjR, jpI0 = jIm[0][id] - kx*kdotjI;
@@ -879,17 +1310,11 @@
                 let eoR2 = ekRe[2][id] - epR2, eoI2 = ekIm[2][id] - epI2;
                 const kdoteR = (kx*eoR0 + ky*eoR1 + kz*eoR2) * invK2;
                 const kdoteI = (kx*eoI0 + ky*eoI1 + kz*eoI2) * invK2;
-                eoR0 -= kx*kdoteR; eoI0 -= kx*kdoteI;
-                eoR1 -= ky*kdoteR; eoI1 -= ky*kdoteI;
-                eoR2 -= kz*kdoteR; eoI2 -= kz*kdoteI;
+                eoR0 -= kx*kdoteR; eoI0 -= kx*kdoteI; eoR1 -= ky*kdoteR; eoI1 -= ky*kdoteI; eoR2 -= kz*kdoteR; eoI2 -= kz*kdoteI;
 
-                const invK = 1.0 / kmag;
-                const khx = kxd * invK, khy = kyd * invK, khz = kzd * invK;
-                const bR0 = bkRe[0][id], bI0 = bkIm[0][id];
-                const bR1 = bkRe[1][id], bI1 = bkIm[1][id];
-                const bR2 = bkRe[2][id], bI2 = bkIm[2][id];
+                const invK = 1.0 / kmag, khx = kxd * invK, khy = kyd * invK, khz = kzd * invK;
+                const bR0 = bkRe[0][id], bI0 = bkIm[0][id], bR1 = bkRe[1][id], bI1 = bkIm[1][id], bR2 = bkRe[2][id], bI2 = bkIm[2][id];
 
-                // i * c * sinO * (k_hat x B)
                 const kxbR0 = khy*bR2 - khz*bR1, kxbI0 = khy*bI2 - khz*bI1;
                 const kxbR1 = khz*bR0 - khx*bR2, kxbI1 = khz*bI0 - khx*bI2;
                 const kxbR2 = khx*bR1 - khy*bR0, kxbI2 = khx*bI1 - khy*bI0;
@@ -924,53 +1349,9 @@
 
         const eArrs = [ex, ey, ez], bArrs = [bx, by, bz];
         for (let cp = 0; cp < 3; cp++) {
-          workRe.set(ekRe[cp]); workIm.set(ekIm[cp]);
-          fft3D(workRe, workIm, nx, ny, nz, -1);
-          eArrs[cp].set(workRe);
-
-          workRe.set(bkRe[cp]); workIm.set(bkIm[cp]);
-          fft3D(workRe, workIm, nx, ny, nz, -1);
-          bArrs[cp].set(workRe);
+          workRe.set(ekRe[cp]); workIm.set(ekIm[cp]); fft3D(workRe, workIm, nx, ny, nz, -1); eArrs[cp].set(workRe);
+          workRe.set(bkRe[cp]); workIm.set(bkIm[cp]); fft3D(workRe, workIm, nx, ny, nz, -1); bArrs[cp].set(workRe);
         }
-      }
-
-      function evalLaserAt(x, y, z, tNow) {
-        if (state.laserType === 'none' || state.laserA0 <= 0) return [0, 0, 0, 0, 0, 0];
-        const c = state.cLight, lx = state.lx, ly = state._lyActive, lz = state._lzActive;
-        const kL = state.laserK, om = c * kL, amp = state.laserA0 * c * om;
-        const xc = ((0.25 * lx + c * tNow) % lx + lx) % lx;
-        let dxc = x - xc;
-        if (dxc > 0.5 * lx) dxc -= lx;
-        if (dxc < -0.5 * lx) dxc += lx;
-
-        const r2 = (state.ndim >= 2 ? (y - 0.5 * ly) ** 2 : 0) + (state.ndim === 3 ? (z - 0.5 * lz) ** 2 : 0);
-        const sig = Math.max(0.02, state.laserSigma), w0 = Math.max(0.05, state.laserW0);
-        let env = 1.0, phase = 0.0, eT = 0.0, bT = 0.0;
-
-        if (state.laserType === 'gaussian_cw') {
-          phase = kL * x - om * tNow;
-          eT = amp * Math.sin(phase); bT = eT / c;
-        } else if (state.laserType === 'gaussian_pulse') {
-          env = Math.exp(-0.5 * (dxc / sig) ** 2);
-          phase = kL * dxc;
-          eT = amp * env * Math.sin(phase); bT = eT / c;
-        } else if (state.laserType === 'chirped_pulse') {
-          env = Math.exp(-0.5 * (dxc / sig) ** 2);
-          phase = kL * dxc + 1.5 * dxc * dxc;
-          eT = amp * env * Math.sin(phase); bT = eT / c;
-        } else if (state.laserType === 'standing_beat') {
-          eT = amp * Math.cos(kL * x) * Math.sin(-om * tNow);
-          bT = (amp / c) * Math.sin(kL * x) * Math.cos(-om * tNow);
-        } else if (state.laserType === 'focused_beam') {
-          env = Math.exp(-0.5 * (dxc / sig) ** 2) * Math.exp(-r2 / (w0 * w0));
-          phase = kL * dxc;
-          eT = amp * env * Math.sin(phase); bT = eT / c;
-        }
-
-        if (state.laserPol === 'y') return [0, eT, 0, 0, 0, bT];
-        if (state.laserPol === 'z') return [0, 0, eT, 0, -bT, 0];
-        const eT2 = amp * env * Math.cos(phase);
-        return [0, eT * 0.707, eT2 * 0.707, 0, -eT2 * 0.707 / c, bT * 0.707];
       }
 
       function pushParticles() {
@@ -978,6 +1359,7 @@
         const lx = state.lx, ly = state._lyActive, lz = state._lzActive;
         const dim = state.ndim, dt = state.dt, c2 = state.cLight * state.cLight;
         const tMid = simTime + 0.5 * dt;
+        const hasLaser = state.laserType !== 'none' && state.laserA0 > 0;
 
         for (let p = 0; p < nTotal; p++) {
           const gx = px[p] / dx, bx0 = Math.floor(gx), fx = gx - bx0;
@@ -1013,15 +1395,13 @@
             }
           }
 
-          if (state.laserType !== 'none' && state.laserA0 > 0) {
+          if (hasLaser) {
             const [el0, el1, el2, bl0, bl1, bl2] = evalLaserAt(px[p], py[p], pz[p], tMid);
             e0 += el0; e1 += el1; e2 += el2; b0 += bl0; b1 += bl1; b2 += bl2;
           }
 
           const qmHalf = 0.5 * (pQ[p] / pM[p]) * dt;
-          const umx = ux[p] + qmHalf * e0;
-          const umy = uy[p] + qmHalf * e1;
-          const umz = uz[p] + qmHalf * e2;
+          const umx = ux[p] + qmHalf * e0, umy = uy[p] + qmHalf * e1, umz = uz[p] + qmHalf * e2;
           const gf = state.relativistic ? Math.sqrt(1.0 + (umx*umx + umy*umy + umz*umz) / c2) : 1.0;
 
           const tx = (qmHalf / gf) * b0, ty = (qmHalf / gf) * b1, tz = (qmHalf / gf) * b2;
@@ -1032,13 +1412,9 @@
           const upy = umy + (umz*tx - umx*tz);
           const upz = umz + (umx*ty - umy*tx);
 
-          const uax = umx + (upy*sz - upz*sy);
-          const uay = umy + (upz*sx - upx*sz);
-          const uaz = umz + (upx*sy - upy*sx);
-
-          ux[p] = uax + qmHalf * e0;
-          uy[p] = uay + qmHalf * e1;
-          uz[p] = uaz + qmHalf * e2;
+          ux[p] = umx + (upy*sz - upz*sy) + qmHalf * e0;
+          uy[p] = umy + (upz*sx - upx*sz) + qmHalf * e1;
+          uz[p] = umz + (upx*sy - upy*sx) + qmHalf * e2;
 
           let vx = ux[p], vy = uy[p], vz = uz[p];
           if (state.relativistic) {
@@ -1078,9 +1454,10 @@
       }
 
       // =====================================================================
-      // 5. Visualizations (Phase Space, Color Density, Energy vs Density)
+      // 6. All Visualizations (Phase, Particle Profile, Density, Laser, Energy)
       // =====================================================================
       let orbitYaw = 0.65, orbitPitch = 0.42, dragging = false, lastMX = 0, lastMY = 0;
+      let offHeatmap = null, offLaser = null;
 
       function getColors() {
         const s = getComputedStyle(document.documentElement);
@@ -1095,8 +1472,7 @@
             v('--chart-2', '#fb7185'),
             v('--chart-3', '#34d399'),
             v('--chart-4', '#fbbf24')
-          ],
-          c5: v('--chart-5', '#a78bfa')
+          ]
         };
       }
 
@@ -1120,13 +1496,13 @@
         const is3D = proj === 'xyvx' || proj === 'xyz' || proj === 'vxvyvz';
         document.getElementById('orbitHint').classList.toggle('hidden', !is3D);
 
-        const padL = 42, padR = 14, padT = 18, padB = 22;
+        const padL = 42, padR = 14, padT = 16, padB = 22;
         const pw = Math.max(20, w - padL - padR), ph = Math.max(20, h - padT - padB);
         const c2 = state.cLight * state.cLight;
+        const drawStep = Math.max(1, Math.floor(nTotal / 18000));
 
-        // Compute dynamic velocity scale
         let vMax = 0.4;
-        for (let p = 0; p < nTotal; p += 4) {
+        for (let p = 0; p < nTotal; p += drawStep * 2) {
           const gf = state.relativistic ? Math.sqrt(1 + (ux[p]*ux[p] + uy[p]*uy[p] + uz[p]*uz[p]) / c2) : 1;
           vMax = Math.max(vMax, Math.abs(ux[p]/gf), Math.abs(uy[p]/gf), Math.abs(uz[p]/gf));
         }
@@ -1135,22 +1511,15 @@
         const getVel = (p) => {
           if (!state.relativistic) return [ux[p], uy[p], uz[p]];
           const gf = Math.sqrt(1 + (ux[p]*ux[p] + uy[p]*uy[p] + uz[p]*uz[p]) / c2);
-          return [ux[p]/gf, uy[p]/gf, uz[p]/gf, gf - 1];
+          return [ux[p]/gf, uy[p]/gf, uz[p]/gf];
         };
 
         if (!is3D) {
-          ctx.strokeStyle = colors.border;
-          ctx.strokeRect(padL, padT, pw, ph);
-
-          let xLabel = 'x', yLabel = 'vx';
-          if (proj === 'yvy') { xLabel = 'y'; yLabel = 'vy'; }
-          else if (proj === 'xy') { xLabel = 'x'; yLabel = 'y'; }
-          else if (proj === 'vxvy') { xLabel = 'vx'; yLabel = 'vy'; }
-
-          ctx.fillStyle = colors.muted;
-          ctx.font = '12px ui-sans-serif, system-ui, sans-serif';
-          ctx.fillText(yLabel, 6, padT + 12);
-          ctx.fillText(xLabel, padL + pw - 20, h - 5);
+          ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
+          const labels = { xvx: ['x','vx'], yvy: ['y','vy'], xy: ['x','y'], vxvy: ['vx','vy'] }[proj] || ['x','vx'];
+          ctx.fillStyle = colors.muted; ctx.font = '12px sans-serif';
+          ctx.fillText(labels[1], 6, padT + 12);
+          ctx.fillText(labels[0], padL + pw - 20, h - 5);
 
           if (proj !== 'xy') {
             ctx.save(); ctx.setLineDash([4, 4]);
@@ -1158,16 +1527,15 @@
             ctx.restore();
           }
 
-          ctx.save();
-          ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+          ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
           ctx.globalAlpha = 0.78;
-          for (let p = 0; p < nTotal; p++) {
+          for (let p = 0; p < nTotal; p += drawStep) {
             const v = getVel(p);
-            let nx = 0, ny = 0;
-            if (proj === 'xvx') { nx = px[p] / state.lx; ny = 0.5 - v[0] / (2 * vMax); }
-            else if (proj === 'yvy') { nx = py[p] / state._lyActive; ny = 0.5 - v[1] / (2 * vMax); }
-            else if (proj === 'xy') { nx = px[p] / state.lx; ny = 1.0 - py[p] / state._lyActive; }
-            else if (proj === 'vxvy') { nx = 0.5 + v[0] / (2 * vMax); ny = 0.5 - v[1] / (2 * vMax); }
+            let nx0 = 0, ny0 = 0;
+            if (proj === 'xvx') { nx0 = px[p] / state.lx; ny0 = 0.5 - v[0] / (2 * vMax); }
+            else if (proj === 'yvy') { nx0 = py[p] / state._lyActive; ny0 = 0.5 - v[1] / (2 * vMax); }
+            else if (proj === 'xy') { nx0 = px[p] / state.lx; ny0 = 1.0 - py[p] / state._lyActive; }
+            else { nx0 = 0.5 + v[0] / (2 * vMax); ny0 = 0.5 - v[1] / (2 * vMax); }
 
             if (cMode === 'species') ctx.fillStyle = colors.sp[pSp[p] % 4];
             else {
@@ -1175,48 +1543,31 @@
               const [r, g, b] = sampleColormap('plasma', keNorm);
               ctx.fillStyle = `rgb(${r},${g},${b})`;
             }
-            ctx.fillRect(padL + nx * pw - 1, padT + ny * ph - 1, 2.2, 2.2);
+            ctx.fillRect(padL + nx0 * pw - 1, padT + ny0 * ph - 1, 2.2, 2.2);
           }
           ctx.restore();
         } else {
-          // 3D Interactive Orbit Projection
-          const cx = w * 0.5, cy = h * 0.52;
-          const scale = Math.min(w, h) * 0.36;
+          const cx = w * 0.5, cy = h * 0.52, scale = Math.min(w, h) * 0.36;
           const cosY = Math.cos(orbitYaw), sinY = Math.sin(orbitYaw);
           const cosP = Math.cos(orbitPitch), sinP = Math.sin(orbitPitch);
-
           const project3 = (a, b, c) => {
-            const x1 = a * cosY - b * sinY;
-            const y1 = a * sinY + b * cosY;
-            const z2 = c * cosP - y1 * sinP;
-            const y2 = c * sinP + y1 * cosP;
+            const x1 = a * cosY - b * sinY, y1 = a * sinY + b * cosY;
+            const z2 = c * cosP - y1 * sinP, y2 = c * sinP + y1 * cosP;
             const depth = 2.6 / (2.6 + y2);
-            return [cx + x1 * scale * depth, cy - z2 * scale * depth, y2];
+            return [cx + x1 * scale * depth, cy - z2 * scale * depth];
           };
-
-          // Draw wireframe unit cube [-1, 1]^3
           const corners = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(pt => project3(pt[0], pt[1], pt[2]));
           const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-          ctx.strokeStyle = colors.border; ctx.lineWidth = 1;
-          for (const [i, j] of edges) {
-            ctx.beginPath(); ctx.moveTo(corners[i][0], corners[i][1]); ctx.lineTo(corners[j][0], corners[j][1]); ctx.stroke();
-          }
-
-          ctx.fillStyle = colors.muted; ctx.font = '12px sans-serif';
-          const lbls = proj === 'xyz' ? ['x', 'y', 'z'] : (proj === 'xyvx' ? ['x', 'y', 'vx'] : ['vx', 'vy', 'vz']);
-          ctx.fillText(`3D Orbit (${lbls.join(', ')})`, 10, 14);
+          ctx.strokeStyle = colors.border;
+          for (const [i, j] of edges) { ctx.beginPath(); ctx.moveTo(corners[i][0], corners[i][1]); ctx.lineTo(corners[j][0], corners[j][1]); ctx.stroke(); }
 
           ctx.globalAlpha = 0.8;
-          for (let p = 0; p < nTotal; p++) {
+          for (let p = 0; p < nTotal; p += drawStep) {
             const v = getVel(p);
             let a = 0, b = 0, c = 0;
-            if (proj === 'xyz') {
-              a = (px[p]/state.lx)*2 - 1; b = (py[p]/state._lyActive)*2 - 1; c = (pz[p]/state._lzActive)*2 - 1;
-            } else if (proj === 'xyvx') {
-              a = (px[p]/state.lx)*2 - 1; b = (py[p]/state._lyActive)*2 - 1; c = Math.max(-1, Math.min(1, v[0]/vMax));
-            } else {
-              a = Math.max(-1, Math.min(1, v[0]/vMax)); b = Math.max(-1, Math.min(1, v[1]/vMax)); c = Math.max(-1, Math.min(1, v[2]/vMax));
-            }
+            if (proj === 'xyz') { a = (px[p]/state.lx)*2 - 1; b = (py[p]/state._lyActive)*2 - 1; c = (pz[p]/state._lzActive)*2 - 1; }
+            else if (proj === 'xyvx') { a = (px[p]/state.lx)*2 - 1; b = (py[p]/state._lyActive)*2 - 1; c = Math.max(-1, Math.min(1, v[0]/vMax)); }
+            else { a = Math.max(-1, Math.min(1, v[0]/vMax)); b = Math.max(-1, Math.min(1, v[1]/vMax)); c = Math.max(-1, Math.min(1, v[2]/vMax)); }
             const [sx, sy] = project3(a, b, c);
             ctx.fillStyle = colors.sp[pSp[p] % 4];
             ctx.fillRect(sx - 1.1, sy - 1.1, 2.2, 2.2);
@@ -1225,142 +1576,270 @@
         }
       }
 
-      function getFieldScalarArray(kind) {
-        const nCell = ex.length;
-        const out = new Float64Array(nCell);
-        const c2 = state.cLight * state.cLight;
+      // Standalone Particle Profile (Initial t=0 dashed vs Live t solid)
+      function drawParticleProfile(colors) {
+        const { ctx, w, h } = syncCanvas(document.getElementById('particleProfileCanvas'));
+        ctx.clearRect(0, 0, w, h);
+
+        const axis = document.getElementById('partProfAxisSelect').value;
+        const live = computeParticleHistograms(axis);
+        const init = initSnapshots ? initSnapshots.partHists[axis] : live;
+
+        const padL = 44, padR = 12, padT = 18, padB = 22;
+        const pw = Math.max(20, w - padL - padR), ph = Math.max(20, h - padT - padB);
+        ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
+
+        let maxVal = 1e-6;
+        for (let s = 0; s < 4; s++) {
+          if (!state.species[s].enabled) continue;
+          for (let b = 0; b < HIST_BINS; b++) {
+            maxVal = Math.max(maxVal, live.hists[s][b], init.hists[s][b]);
+          }
+        }
+        maxVal *= 1.1;
+
+        for (let s = 0; s < 4; s++) {
+          if (!state.species[s].enabled) continue;
+          const col = colors.sp[s % 4];
+
+          // Initial Condition (Dashed)
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.55;
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let b = 0; b < HIST_BINS; b++) {
+            const px0 = padL + ((b + 0.5) / HIST_BINS) * pw;
+            const py0 = padT + ph - (init.hists[s][b] / maxVal) * ph;
+            b === 0 ? ctx.moveTo(px0, py0) : ctx.lineTo(px0, py0);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Live Distribution (Solid)
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          for (let b = 0; b < HIST_BINS; b++) {
+            const px0 = padL + ((b + 0.5) / HIST_BINS) * pw;
+            const py0 = padT + ph - (live.hists[s][b] / maxVal) * ph;
+            b === 0 ? ctx.moveTo(px0, py0) : ctx.lineTo(px0, py0);
+          }
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = colors.muted; ctx.font = '12px ui-monospace, monospace';
+        ctx.fillText(maxVal.toExponential(1), 4, padT + 10);
+        ctx.fillText(live.minAxis.toFixed(2), padL, h - 5);
+        ctx.fillText(live.maxAxis.toFixed(2), padL + pw - 34, h - 5);
+        let lxOff = padL + 6;
+        for (let s = 0; s < 4; s++) {
+          if (!state.species[s].enabled) continue;
+          ctx.fillStyle = colors.sp[s % 4];
+          ctx.fillText(`Sp${s + 1}`, lxOff, padT + 12);
+          lxOff += 34;
+        }
+      }
+
+      function getFieldScalarArray(kind, fromInit) {
+        if (fromInit && initSnapshots) return initSnapshots[kind];
+        const nCell = ex.length, out = new Float64Array(nCell), c2 = state.cLight * state.cLight;
         if (kind === 'ne') out.set(neGrid);
         else if (kind === 'ni') out.set(niGrid);
         else if (kind === 'rho') out.set(rho);
-        else if (kind === 'emag') {
-          for (let i = 0; i < nCell; i++) out[i] = Math.sqrt(ex[i]*ex[i] + ey[i]*ey[i] + ez[i]*ez[i]);
-        } else if (kind === 'bmag') {
-          for (let i = 0; i < nCell; i++) out[i] = Math.sqrt(bx[i]*bx[i] + by[i]*by[i] + bz[i]*bz[i]);
-        } else {
-          for (let i = 0; i < nCell; i++) {
-            out[i] = keGrid[i] + 0.5 * (ex[i]*ex[i] + ey[i]*ey[i] + ez[i]*ez[i] + c2*(bx[i]*bx[i] + by[i]*by[i] + bz[i]*bz[i]));
-          }
-        }
+        else if (kind === 'emag') { for (let i = 0; i < nCell; i++) out[i] = Math.sqrt(ex[i]*ex[i] + ey[i]*ey[i] + ez[i]*ez[i]); }
+        else if (kind === 'bmag') { for (let i = 0; i < nCell; i++) out[i] = Math.sqrt(bx[i]*bx[i] + by[i]*by[i] + bz[i]*bz[i]); }
+        else { for (let i = 0; i < nCell; i++) out[i] = keGrid[i] + 0.5*(ex[i]*ex[i] + ey[i]*ey[i] + ez[i]*ez[i] + c2*(bx[i]*bx[i] + by[i]*by[i] + bz[i]*bz[i])); }
         return out;
       }
 
-      let offHeatmap = null;
-      function drawDensityProfile(colors) {
-        const canvas = document.getElementById('densityCanvas');
+      function renderScalarToCanvas(canvasId, arr, initArr, kind, cmap, colors, showColorbar, zSliceIdx) {
+        const canvas = document.getElementById(canvasId);
         const { ctx, w, h } = syncCanvas(canvas);
         ctx.clearRect(0, 0, w, h);
-
-        const kind = document.getElementById('densityFieldSelect').value;
-        const cmap = document.getElementById('colormapSelect').value;
-        const arr = getFieldScalarArray(kind);
         const nx = state.nx, ny = state._nyActive, nz = state._nzActive;
 
-        const padL = 12, padR = 72, padT = 16, padB = 20;
+        const padL = 10, padR = showColorbar ? 68 : 10, padT = 10, padB = 18;
         const pw = Math.max(20, w - padL - padR), ph = Math.max(20, h - padT - padB);
 
         let minV = Infinity, maxV = -Infinity;
-        for (let i = 0; i < arr.length; i++) {
-          if (arr[i] < minV) minV = arr[i];
-          if (arr[i] > maxV) maxV = arr[i];
-        }
-        if (kind === 'rho') {
-          const absM = Math.max(Math.abs(minV), Math.abs(maxV), 1e-4);
-          minV = -absM; maxV = absM;
-        } else if (maxV - minV < 1e-6) {
-          maxV = minV + 1e-3;
-        }
+        for (let i = 0; i < arr.length; i++) { if (arr[i] < minV) minV = arr[i]; if (arr[i] > maxV) maxV = arr[i]; }
+        if (initArr) { for (let i = 0; i < initArr.length; i++) { if (initArr[i] < minV) minV = initArr[i]; if (initArr[i] > maxV) maxV = initArr[i]; } }
+        if (kind === 'rho') { const absM = Math.max(Math.abs(minV), Math.abs(maxV), 1e-4); minV = -absM; maxV = absM; }
+        else if (maxV - minV < 1e-6) maxV = minV + 1e-3;
 
         if (state.ndim === 1) {
-          // Color-coded 1D profile curve + gradient fill
           ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
           for (let ix = 0; ix < nx - 1; ix++) {
-            const x0 = padL + (ix / (nx - 1)) * pw;
-            const x1 = padL + ((ix + 1) / (nx - 1)) * pw;
-            const t0 = (arr[ix] - minV) / (maxV - minV);
-            const y0 = padT + ph - t0 * ph;
+            const x0 = padL + (ix / (nx - 1)) * pw, x1 = padL + ((ix + 1) / (nx - 1)) * pw;
+            const t0 = (arr[ix] - minV) / (maxV - minV), y0 = padT + ph - t0 * ph;
             const [r, g, b] = sampleColormap(cmap, t0);
             ctx.fillStyle = `rgba(${r},${g},${b},0.65)`;
             ctx.fillRect(x0, y0, Math.ceil(x1 - x0), padT + ph - y0);
           }
-          ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.5; ctx.beginPath();
+          if (initArr) {
+            ctx.save(); ctx.strokeStyle = colors.muted; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4; ctx.beginPath();
+            for (let ix = 0; ix < nx; ix++) {
+              const px0 = padL + (ix / (nx - 1)) * pw, py0 = padT + ph - ((initArr[ix] - minV) / (maxV - minV)) * ph;
+              ix === 0 ? ctx.moveTo(px0, py0) : ctx.lineTo(px0, py0);
+            }
+            ctx.stroke(); ctx.restore();
+          }
+          ctx.strokeStyle = colors.fg; ctx.lineWidth = 1.6; ctx.beginPath();
           for (let ix = 0; ix < nx; ix++) {
-            const px0 = padL + (ix / (nx - 1)) * pw;
-            const py0 = padT + ph - ((arr[ix] - minV) / (maxV - minV)) * ph;
+            const px0 = padL + (ix / (nx - 1)) * pw, py0 = padT + ph - ((arr[ix] - minV) / (maxV - minV)) * ph;
             ix === 0 ? ctx.moveTo(px0, py0) : ctx.lineTo(px0, py0);
           }
           ctx.stroke();
         } else {
-          // 2D or 3D Z-Slice Bilinear Color Heatmap via offscreen ImageData
-          const zSlice = state.ndim === 3 ? Math.min(nz - 1, parseInt(document.getElementById('zSliceSlider').value, 10) || 0) : 0;
+          const zs = state.ndim === 3 ? Math.min(nz - 1, zSliceIdx) : 0;
           if (!offHeatmap) offHeatmap = document.createElement('canvas');
-          const off = offHeatmap;
-          if (off.width !== nx || off.height !== ny) { off.width = nx; off.height = ny; }
-          const octx = off.getContext('2d');
-          const img = octx.createImageData(nx, ny);
-          const zOff = zSlice * nx * ny;
+          if (offHeatmap.width !== nx || offHeatmap.height !== ny) { offHeatmap.width = nx; offHeatmap.height = ny; }
+          const octx = offHeatmap.getContext('2d'), img = octx.createImageData(nx, ny), zOff = zs * nx * ny;
           for (let iy = 0; iy < ny; iy++) {
             for (let ix = 0; ix < nx; ix++) {
-              const val = arr[zOff + iy * nx + ix];
-              const [r, g, b] = sampleColormap(cmap, (val - minV) / (maxV - minV));
+              const [r, g, b] = sampleColormap(cmap, (arr[zOff + iy * nx + ix] - minV) / (maxV - minV));
               const pIdx = ((ny - 1 - iy) * nx + ix) * 4;
               img.data[pIdx] = r; img.data[pIdx + 1] = g; img.data[pIdx + 2] = b; img.data[pIdx + 3] = 255;
             }
           }
           octx.putImageData(img, 0, 0);
           ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(off, padL, padT, pw, ph);
+          ctx.drawImage(offHeatmap, padL, padT, pw, ph);
           ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
         }
 
-        // Colorbar legend on right
-        const barX = padL + pw + 12, barW = 14;
-        for (let py0 = 0; py0 < ph; py0++) {
-          const t = 1.0 - py0 / Math.max(1, ph - 1);
-          const [r, g, b] = sampleColormap(cmap, t);
-          ctx.fillStyle = `rgb(${r},${g},${b})`;
-          ctx.fillRect(barX, padT + py0, barW, 1.5);
+        if (showColorbar) {
+          const barX = padL + pw + 10, barW = 12;
+          for (let py0 = 0; py0 < ph; py0++) {
+            const [r, g, b] = sampleColormap(cmap, 1.0 - py0 / Math.max(1, ph - 1));
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.fillRect(barX, padT + py0, barW, 1.5);
+          }
+          ctx.strokeStyle = colors.border; ctx.strokeRect(barX, padT, barW, ph);
+          ctx.fillStyle = colors.muted; ctx.font = '12px ui-monospace, monospace';
+          ctx.fillText(maxV.toExponential(1), barX + barW + 4, padT + 10);
+          ctx.fillText(minV.toExponential(1), barX + barW + 4, padT + ph);
         }
-        ctx.strokeStyle = colors.border; ctx.strokeRect(barX, padT, barW, ph);
-        ctx.fillStyle = colors.muted; ctx.font = '12px ui-monospace, monospace';
-        ctx.fillText(maxV.toExponential(1), barX + barW + 4, padT + 10);
-        ctx.fillText(((minV + maxV) * 0.5).toExponential(1), barX + barW + 4, padT + ph * 0.5 + 4);
-        ctx.fillText(minV.toExponential(1), barX + barW + 4, padT + ph);
+      }
+
+      function drawDensityProfiles(colors) {
+        const kind = document.getElementById('densityFieldSelect').value;
+        const cmap = document.getElementById('colormapSelect').value;
+        const zSlice = parseInt(document.getElementById('zSliceSlider').value, 10) || 0;
+        const liveArr = getFieldScalarArray(kind, false);
+        const initArr = getFieldScalarArray(kind, true);
+
+        renderScalarToCanvas('densityInitCanvas', initArr, null, kind, cmap, colors, false, Math.floor(state._nzActive / 2));
+        renderScalarToCanvas('densityCanvas', liveArr, state.ndim === 1 ? initArr : null, kind, cmap, colors, true, zSlice);
+      }
+
+      function renderLaserToCanvas(canvasId, sliceArr, init1D, colors, showArrow, tSnap) {
+        const canvas = document.getElementById(canvasId);
+        const { ctx, w, h } = syncCanvas(canvas);
+        ctx.clearRect(0, 0, w, h);
+        const nx = state.nx, ny = state._nyActive;
+        const padL = 10, padR = showArrow ? 62 : 10, padT = 10, padB = 14;
+        const pw = Math.max(20, w - padL - padR), ph = Math.max(20, h - padT - padB);
+
+        if (state.laserType === 'none' || state.laserA0 <= 0) {
+          ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
+          ctx.fillStyle = colors.muted; ctx.font = '12px sans-serif';
+          ctx.fillText('Laser Off (a0 = 0)', padL + 10, padT + ph / 2);
+          return;
+        }
+
+        let maxL = 1e-6;
+        for (let i = 0; i < sliceArr.length; i++) if (sliceArr[i] > maxL) maxL = sliceArr[i];
+
+        if (state.ndim === 1) {
+          ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
+          if (init1D) {
+            ctx.save(); ctx.strokeStyle = colors.muted; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4; ctx.beginPath();
+            for (let ix = 0; ix < nx; ix++) {
+              const px0 = padL + (ix / (nx - 1)) * pw, py0 = padT + ph - (init1D[ix] / (maxL * 1.1)) * ph;
+              ix === 0 ? ctx.moveTo(px0, py0) : ctx.lineTo(px0, py0);
+            }
+            ctx.stroke(); ctx.restore();
+          }
+          ctx.strokeStyle = colors.sp[3]; ctx.lineWidth = 1.8; ctx.beginPath();
+          for (let ix = 0; ix < nx; ix++) {
+            const px0 = padL + (ix / (nx - 1)) * pw, py0 = padT + ph - (sliceArr[ix] / (maxL * 1.1)) * ph;
+            ix === 0 ? ctx.moveTo(px0, py0) : ctx.lineTo(px0, py0);
+          }
+          ctx.stroke();
+        } else {
+          if (!offLaser) offLaser = document.createElement('canvas');
+          if (offLaser.width !== nx || offLaser.height !== ny) { offLaser.width = nx; offLaser.height = ny; }
+          const octx = offLaser.getContext('2d'), img = octx.createImageData(nx, ny);
+          for (let iy = 0; iy < ny; iy++) {
+            for (let ix = 0; ix < nx; ix++) {
+              const [r, g, b] = sampleColormap('inferno', sliceArr[iy * nx + ix] / maxL);
+              const pIdx = ((ny - 1 - iy) * nx + ix) * 4;
+              img.data[pIdx] = r; img.data[pIdx + 1] = g; img.data[pIdx + 2] = b; img.data[pIdx + 3] = 255;
+            }
+          }
+          octx.putImageData(img, 0, 0);
+          ctx.drawImage(offLaser, padL, padT, pw, ph);
+          ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
+
+          // Draw propagation direction arrow at (theta, phi) from launch origin
+          const { kDir } = getLaserBasis();
+          const ox = padL + (state.laserOrigin[0] ?? 0.2) * pw;
+          const oy = padT + (1 - (state.laserOrigin[1] ?? 0.5)) * ph;
+          const ax = ox + kDir[0] * 42, ay = oy - kDir[1] * 42;
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ax, ay); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 2 * Math.PI); ctx.fill();
+        }
+
+        if (showArrow) {
+          ctx.fillStyle = colors.muted; ctx.font = '12px ui-monospace, monospace';
+          ctx.fillText('max', padL + pw + 6, padT + 14);
+          ctx.fillText(maxL.toExponential(1), padL + pw + 6, padT + 28);
+          ctx.fillText(`t=${tSnap.toFixed(1)}`, padL + pw + 6, padT + 46);
+        }
+      }
+
+      function drawLaserProfiles(colors) {
+        const zSlice = parseInt(document.getElementById('zSliceSlider').value, 10) || 0;
+        const initSlice = initSnapshots ? initSnapshots.laserSlice : computeLaserSliceGrid(0, Math.floor(state._nzActive / 2));
+        const liveSlice = computeLaserSliceGrid(simTime, zSlice);
+        renderLaserToCanvas('laserInitCanvas', initSlice, null, colors, false, 0);
+        renderLaserToCanvas('laserCanvas', liveSlice, state.ndim === 1 ? initSlice : null, colors, true, simTime);
+        document.getElementById('laserReadout').textContent = state.laserType === 'none' || state.laserA0 <= 0
+          ? 'Laser: None (a0=0)'
+          : `${state.laserType} | a0=${state.laserA0.toFixed(2)} | theta=${state.laserThetaDeg}deg, phi=${state.laserPhiDeg}deg`;
       }
 
       function drawEnergyCharts(colors) {
-        // 1. Energy History
         {
           const { ctx, w, h } = syncCanvas(document.getElementById('energyTimeCanvas'));
           ctx.clearRect(0, 0, w, h);
           const padL = 44, padR = 10, padT = 16, padB = 18;
           const pw = Math.max(10, w - padL - padR), ph = Math.max(10, h - padT - padB);
           ctx.strokeStyle = colors.border; ctx.strokeRect(padL, padT, pw, ph);
-
           if (dumps.length > 1) {
             let maxE = 1e-6;
             for (const d of dumps) maxE = Math.max(maxE, d.tot, d.fe);
             const plotLine = (key, col) => {
               ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
               for (let i = 0; i < dumps.length; i++) {
-                const px0 = padL + (i / (dumps.length - 1)) * pw;
-                const py0 = padT + ph - (dumps[i][key] / (maxE * 1.08)) * ph;
+                const px0 = padL + (i / (dumps.length - 1)) * pw, py0 = padT + ph - (dumps[i][key] / (maxE * 1.08)) * ph;
                 i === 0 ? ctx.moveTo(px0, py0) : ctx.lineTo(px0, py0);
               }
               ctx.stroke();
             };
-            plotLine('tot', colors.fg);
-            plotLine('ke',  colors.sp[0]);
-            plotLine('fe',  colors.sp[2]);
+            plotLine('tot', colors.fg); plotLine('ke', colors.sp[0]); plotLine('fe', colors.sp[2]);
             ctx.fillStyle = colors.muted; ctx.font = '12px ui-monospace, monospace';
             ctx.fillText(maxE.toExponential(1), 4, padT + 10);
-            ctx.fillText('0', 22, padT + ph);
             ctx.fillStyle = colors.sp[0]; ctx.fillText('KE', padL + 6, padT + 12);
             ctx.fillStyle = colors.sp[2]; ctx.fillText('FE', padL + 32, padT + 12);
             ctx.fillStyle = colors.fg;    ctx.fillText('Tot', padL + 58, padT + 12);
           }
         }
-
-        // 2. Energy vs. Local Density Profile
         {
           const { ctx, w, h } = syncCanvas(document.getElementById('energyDensityCanvas'));
           ctx.clearRect(0, 0, w, h);
@@ -1373,50 +1852,40 @@
           for (let i = 0; i < nCell; i++) {
             const nLoc = neGrid[i] + niGrid[i];
             const feLoc = 0.5 * (ex[i]*ex[i] + ey[i]*ey[i] + ez[i]*ez[i] + c2*(bx[i]*bx[i] + by[i]*by[i] + bz[i]*bz[i]));
-            const totLoc = keGrid[i] + feLoc;
             if (nLoc > maxN) maxN = nLoc;
-            if (totLoc > maxE) maxE = totLoc;
+            if (keGrid[i] + feLoc > maxE) maxE = keGrid[i] + feLoc;
           }
 
-          // Scatter cell values & binned mean curve
           const nBins = 24;
           const binSumKE = new Float64Array(nBins), binSumFE = new Float64Array(nBins), binCnt = new Int32Array(nBins);
           const stride = Math.max(1, Math.floor(nCell / 600));
-
           ctx.globalAlpha = 0.35;
           for (let i = 0; i < nCell; i++) {
             const nLoc = neGrid[i] + niGrid[i];
             const feLoc = 0.5 * (ex[i]*ex[i] + ey[i]*ey[i] + ez[i]*ez[i] + c2*(bx[i]*bx[i] + by[i]*by[i] + bz[i]*bz[i]));
             const bIdx = Math.min(nBins - 1, Math.floor((nLoc / maxN) * nBins));
             binSumKE[bIdx] += keGrid[i]; binSumFE[bIdx] += feLoc; binCnt[bIdx]++;
-
             if (i % stride === 0) {
-              const px0 = padL + (nLoc / maxN) * pw;
-              const pyK = padT + ph - (keGrid[i] / maxE) * ph;
               ctx.fillStyle = colors.sp[0];
-              ctx.fillRect(px0 - 1, pyK - 1, 2, 2);
+              ctx.fillRect(padL + (nLoc / maxN) * pw - 1, padT + ph - (keGrid[i] / maxE) * ph - 1, 2, 2);
             }
           }
           ctx.globalAlpha = 1.0;
 
-          const drawMeanCurve = (sumArr, col) => {
+          const drawMean = (sumArr, col) => {
             ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
             let started = false;
             for (let b = 0; b < nBins; b++) {
               if (binCnt[b] === 0) continue;
-              const px0 = padL + ((b + 0.5) / nBins) * pw;
-              const py0 = padT + ph - ((sumArr[b] / binCnt[b]) / maxE) * ph;
-              if (!started) { ctx.moveTo(px0, py0); started = true; }
-              else ctx.lineTo(px0, py0);
+              const px0 = padL + ((b + 0.5) / nBins) * pw, py0 = padT + ph - ((sumArr[b] / binCnt[b]) / maxE) * ph;
+              if (!started) { ctx.moveTo(px0, py0); started = true; } else ctx.lineTo(px0, py0);
             }
             ctx.stroke();
           };
-          drawMeanCurve(binSumKE, colors.sp[0]);
-          drawMeanCurve(binSumFE, colors.sp[2]);
-
+          drawMean(binSumKE, colors.sp[0]); drawMean(binSumFE, colors.sp[2]);
           ctx.fillStyle = colors.muted; ctx.font = '12px ui-monospace, monospace';
           ctx.fillText(maxE.toExponential(1), 4, padT + 10);
-          ctx.fillText('n(x) -> ' + maxN.toFixed(1), padL + pw - 82, h - 4);
+          ctx.fillText('n -> ' + maxN.toFixed(1), padL + pw - 66, h - 4);
           ctx.fillStyle = colors.sp[0]; ctx.fillText('KE(n)', padL + 6, padT + 12);
           ctx.fillStyle = colors.sp[2]; ctx.fillText('FE(n)', padL + 50, padT + 12);
         }
@@ -1425,24 +1894,27 @@
       function updateKPIs() {
         const latest = dumps[dumps.length - 1] || { ke: 0, fe: 0, tot: 0, nMax: 0 };
         const err = initialE0 > 0 ? Math.abs(latest.tot - initialE0) / initialE0 * 100 : 0;
+        const gLabel = state.ndim === 1 ? `${state.nx}` : (state.ndim === 2 ? `${state.nx}x${state._nyActive}` : `${state.nx}x${state._nyActive}x${state._nzActive}`);
         document.getElementById('kpiTime').textContent = `${simTime.toFixed(2)} / ${state.tEnd}`;
+        document.getElementById('kpiGrid').textContent = `${gLabel} | ${nTotal}`;
         document.getElementById('kpiKE').textContent = latest.ke.toExponential(3);
         document.getElementById('kpiFE').textContent = latest.fe.toExponential(3);
         document.getElementById('kpiNmax').textContent = latest.nMax.toFixed(3);
-        document.getElementById('kpiErr').textContent = err.toFixed(2) + '%';
-        document.getElementById('kpiDumps').textContent = `${dumps.length} (every ${state.dumpInterval})`;
+        document.getElementById('kpiErr').textContent = `${err.toFixed(2)}% | ${dumps.length}`;
       }
 
       function drawAll() {
         const colors = getColors();
         drawPhaseSpace(colors);
-        drawDensityProfile(colors);
+        drawParticleProfile(colors);
+        drawDensityProfiles(colors);
+        drawLaserProfiles(colors);
         drawEnergyCharts(colors);
         updateKPIs();
       }
 
       // =====================================================================
-      // 6. UI Bindings, Species Cards, Namelist & CSV Export
+      // 7. Dynamic UI Builders (IC Deck Expressions, Species Cards, Config I/O)
       // =====================================================================
       function syncPhaseProjections() {
         const sel = document.getElementById('phaseProjSelect');
@@ -1458,8 +1930,7 @@
                     ['xy', '(x, y) Projection'], ['xvx', '(x, vx) Phase'], ['vxvyvz', '3D Velocity']);
         }
         sel.innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-        if (opts.some(o => o[0] === prev)) sel.value = prev;
-        else sel.value = state.ndim === 3 ? 'xyz' : (state.ndim === 2 ? 'xvx' : 'xvx');
+        sel.value = opts.some(o => o[0] === prev) ? prev : 'xvx';
       }
 
       function syncSliceSlider() {
@@ -1469,6 +1940,50 @@
         wrap.classList.toggle('flex', state.ndim === 3);
         sl.max = Math.max(0, state._nzActive - 1);
         sl.value = Math.floor(state._nzActive / 2);
+      }
+
+      function renderICDeckCards() {
+        const box = document.getElementById('icExprContainer');
+        box.innerHTML = '';
+        state.species.forEach((sp, i) => {
+          if (!sp.enabled) return;
+          const card = document.createElement('div');
+          card.className = 'p-2 rounded border border-[var(--border)] bg-[var(--background)] space-y-1.5';
+          const chk = (expr) => compileExpr(expr).ok ? '<span class="text-[var(--chart-3)]">ok</span>' : '<span class="text-[var(--error)]">err</span>';
+          card.innerHTML = `
+            <div class="flex items-center justify-between font-medium">
+              <span>Species ${i + 1} (${SPECIES_TEMPLATES[sp.type]?.label || 'Custom'})</span>
+              <span class="font-mono text-[var(--muted-foreground)]">n0_s=${sp.n0}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>nx(x)</span>${chk(sp.nxExpr)}</span>
+                <input data-sp="${i}" data-f="nxExpr" type="text" value="${sp.nxExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>ny(y)</span>${chk(sp.nyExpr)}</span>
+                <input data-sp="${i}" data-f="nyExpr" type="text" value="${sp.nyExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>nz(z)</span>${chk(sp.nzExpr)}</span>
+                <input data-sp="${i}" data-f="nzExpr" type="text" value="${sp.nzExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>n_xyz(x,y,z)</span>${chk(sp.nxyzExpr)}</span>
+                <input data-sp="${i}" data-f="nxyzExpr" type="text" value="${sp.nxyzExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>v_dx(x,y,z)</span>${chk(sp.vdxExpr)}</span>
+                <input data-sp="${i}" data-f="vdxExpr" type="text" value="${sp.vdxExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>v_dy(x,y,z)</span>${chk(sp.vdyExpr)}</span>
+                <input data-sp="${i}" data-f="vdyExpr" type="text" value="${sp.vdyExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>v_dz(x,y,z)</span>${chk(sp.vdzExpr)}</span>
+                <input data-sp="${i}" data-f="vdzExpr" type="text" value="${sp.vdzExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] flex justify-between"><span>v_th(x,y,z)</span>${chk(sp.vthExpr)}</span>
+                <input data-sp="${i}" data-f="vthExpr" type="text" value="${sp.vthExpr}" class="ic-inp w-full px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+            </div>
+          `;
+          box.appendChild(card);
+        });
+        box.querySelectorAll('.ic-inp').forEach(el => {
+          el.onchange = (e) => {
+            state.species[+e.target.dataset.sp][e.target.dataset.f] = e.target.value;
+            renderICDeckCards();
+          };
+        });
       }
 
       function renderSpeciesCards() {
@@ -1488,22 +2003,14 @@
               </select>
             </div>
             <div class="grid grid-cols-4 gap-1.5">
+              <label><span class="text-[var(--muted-foreground)] block">Count Np</span>
+                <input data-sp="${i}" data-f="npart" type="number" step="256" min="32" max="200000" value="${sp.npart}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+              <label><span class="text-[var(--muted-foreground)] block">n0_s</span>
+                <input data-sp="${i}" data-f="n0" type="number" step="0.1" min="0.05" max="20" value="${sp.n0}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
               <label><span class="text-[var(--muted-foreground)] block">q</span>
                 <input data-sp="${i}" data-f="q" type="number" step="0.5" value="${sp.q}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
               <label><span class="text-[var(--muted-foreground)] block">m</span>
                 <input data-sp="${i}" data-f="m" type="number" step="1" min="0.1" value="${sp.m}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
-              <label><span class="text-[var(--muted-foreground)] block">frac</span>
-                <input data-sp="${i}" data-f="frac" type="number" step="0.05" min="0.05" value="${sp.frac}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
-              <label><span class="text-[var(--muted-foreground)] block">v_th</span>
-                <input data-sp="${i}" data-f="vth" type="number" step="0.005" min="0" value="${sp.vth}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5">
-              <label><span class="text-[var(--muted-foreground)] block">v_dx</span>
-                <input data-sp="${i}" data-f="vdx" type="number" step="0.05" value="${sp.vdx}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
-              <label><span class="text-[var(--muted-foreground)] block">v_dy</span>
-                <input data-sp="${i}" data-f="vdy" type="number" step="0.05" value="${sp.vdy}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
-              <label><span class="text-[var(--muted-foreground)] block">v_dz</span>
-                <input data-sp="${i}" data-f="vdz" type="number" step="0.05" value="${sp.vdz}" class="sp-inp w-full px-1 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
             </div>
           `;
           box.appendChild(card);
@@ -1511,20 +2018,24 @@
 
         box.querySelectorAll('.sp-type').forEach(el => {
           el.onchange = (e) => {
-            const idx = +e.target.dataset.sp;
-            const tpl = SPECIES_TEMPLATES[e.target.value];
-            state.species[idx].type = e.target.value;
-            state.species[idx].q = tpl.q;
-            state.species[idx].m = tpl.m;
-            renderSpeciesCards();
+            const idx = +e.target.dataset.sp, tpl = SPECIES_TEMPLATES[e.target.value];
+            state.species[idx].type = e.target.value; state.species[idx].q = tpl.q; state.species[idx].m = tpl.m;
+            renderSpeciesCards(); renderICDeckCards();
           };
         });
         box.querySelectorAll('.sp-inp').forEach(el => {
           el.onchange = (e) => {
             const idx = +e.target.dataset.sp, f = e.target.dataset.f;
             state.species[idx][f] = e.target.type === 'checkbox' ? e.target.checked : parseFloat(e.target.value);
+            renderICDeckCards();
           };
         });
+      }
+
+      function updateCellReadout() {
+        const ny = state.ndim >= 2 ? state.ny : 1, nz = state.ndim === 3 ? state.nz : 1;
+        const tot = state.nx * ny * nz;
+        document.getElementById('lblCellCount').textContent = `Active grid: ${state.nx} x ${ny} x ${nz} = ${tot.toLocaleString()} cells`;
       }
 
       function syncInputsFromState() {
@@ -1547,79 +2058,87 @@
         document.getElementById('inpStopTend').checked = state.stopAtTend;
         document.getElementById('inpC').value = state.cLight;
         document.getElementById('inpPert').value = state.perturbAmp;
-        document.getElementById('inpAutoNeut').checked = state.autoNeutralize;
-        document.getElementById('inpNpart').value = state.totalParticles;
+        document.getElementById('inpSubSteps').value = state.subSteps;
+        document.getElementById('inpNeutMode').value = state.neutralizeMode;
         document.getElementById('inpEM').checked = state.electromagnetic;
         document.getElementById('inpRel').checked = state.relativistic;
         document.getElementById('inpLaserType').value = state.laserType;
         document.getElementById('inpA0').value = state.laserA0;
         document.getElementById('lblA0').textContent = state.laserA0.toFixed(2);
+        document.getElementById('inpTheta').value = state.laserThetaDeg;
+        document.getElementById('lblTheta').textContent = `${state.laserThetaDeg}\u00B0`;
+        document.getElementById('inpPhi').value = state.laserPhiDeg;
+        document.getElementById('lblPhi').textContent = `${state.laserPhiDeg}\u00B0`;
+        document.getElementById('inpLaserX0').value = state.laserOrigin[0];
+        document.getElementById('inpLaserY0').value = state.laserOrigin[1];
+        document.getElementById('inpLaserZ0').value = state.laserOrigin[2];
         document.getElementById('inpLaserK').value = state.laserK;
         document.getElementById('inpLaserSig').value = state.laserSigma;
         document.getElementById('inpLaserW0').value = state.laserW0;
         document.getElementById('inpLaserPol').value = state.laserPol;
+        updateCellReadout();
         renderSpeciesCards();
+        renderICDeckCards();
         syncPhaseProjections();
         document.getElementById('configEditor').value = JSON.stringify(state, null, 2);
       }
 
       function renderDumpTable() {
         const tb = document.getElementById('dumpTableBody');
-        const recent = dumps.slice(-12).reverse();
-        tb.innerHTML = recent.map(d => `
+        tb.innerHTML = dumps.slice(-10).reverse().map(d => `
           <tr class="border-b border-[var(--border)]">
-            <td class="px-2 py-0.5">${d.step}</td>
-            <td class="px-2 py-0.5">${d.t.toFixed(2)}</td>
-            <td class="px-2 py-0.5">${d.ke.toExponential(2)}</td>
-            <td class="px-2 py-0.5">${d.fe.toExponential(2)}</td>
-          </tr>
-        `).join('');
+            <td class="px-2 py-0.5">${d.step}</td><td class="px-2 py-0.5">${d.t.toFixed(2)}</td>
+            <td class="px-2 py-0.5">${d.ke.toExponential(2)}</td><td class="px-2 py-0.5">${d.fe.toExponential(2)}</td>
+          </tr>`).join('');
       }
 
-      function downloadCSV() {
-        const lines = ['step,time,ke_electrons,ke_ions,field_e,field_b,total_energy,n_max'];
-        for (const d of dumps) {
-          lines.push(`${d.step},${d.t.toFixed(6)},${d.keE},${d.keI},${d.feE},${d.feB},${d.tot},${d.nMax}`);
-        }
-        const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      function downloadFile(name, text, mime) {
+        const blob = new Blob([text], { type: mime });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = `pic_${state.ndim}d_${state.phenomenon}_dumps.csv`;
-        a.click(); URL.revokeObjectURL(url);
+        const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+        URL.revokeObjectURL(url);
       }
 
       function generateFortranNamelist() {
-        const active = state.species.filter(s => s.enabled);
-        const pad4 = (arr, def) => [0,1,2,3].map(i => (active[i] ? arr(active[i]) : def)).join(', ');
+        const act = state.species.filter(s => s.enabled);
+        const pad4 = (fn, def) => [0,1,2,3].map(i => act[i] ? fn(act[i]) : def).join(', ');
         return `&pic_params
   ndim = ${state.ndim}
   nx = ${state.nx}, ny = ${state.ndim >= 2 ? state.ny : 1}, nz = ${state.ndim === 3 ? state.nz : 1}
   lx = ${state.lx}d0, ly = ${state.ly}d0, lz = ${state.lz}d0
-  plasma_density = ${state.plasmaDensity}d0
-  c_light = ${state.cLight}d0
-  dt = ${state.dt}d0, t_end = ${state.tEnd}d0
-  dump_interval = ${state.dumpInterval}
+  plasma_density = ${state.plasmaDensity}d0, c_light = ${state.cLight}d0
+  dt = ${state.dt}d0, t_end = ${state.tEnd}d0, dump_interval = ${state.dumpInterval}
   electromagnetic = .${state.electromagnetic ? 'true' : 'false'}.
   relativistic = .${state.relativistic ? 'true' : 'false'}.
-  auto_neutralize = .${state.autoNeutralize ? 'true' : 'false'}.
+  neutralize_mode = '${state.neutralizeMode}'
   phenomenon = '${state.phenomenon}'
-  laser_type = '${state.laserType}'
-  laser_a0 = ${state.laserA0}d0, laser_k = ${state.laserK}d0
+  laser_type = '${state.laserType}', laser_a0 = ${state.laserA0}d0, laser_k = ${state.laserK}d0
   laser_sigma = ${state.laserSigma}d0, laser_w0 = ${state.laserW0}d0
-  n_species = ${active.length}
+  laser_theta_deg = ${state.laserThetaDeg}d0, laser_phi_deg = ${state.laserPhiDeg}d0
+  laser_origin = ${state.laserOrigin.map(v => v + 'd0').join(', ')}
+  laser_pol = '${state.laserPol}'
+  n_species = ${act.length}
+  sp_npart = ${pad4(s => s.npart, '0')}
   sp_charge = ${pad4(s => s.q + 'd0', '1.0d0')}
   sp_mass = ${pad4(s => s.m + 'd0', '1.0d0')}
-  sp_dens_frac = ${pad4(s => s.frac + 'd0', '0.0d0')}
-  sp_vth = ${pad4(s => s.vth + 'd0', '0.02d0')}
+  sp_n0 = ${pad4(s => s.n0 + 'd0', '0.5d0')}
+  sp_nx_expr = ${pad4(s => `'${s.nxExpr}'`, "'1'")}
+  sp_ny_expr = ${pad4(s => `'${s.nyExpr}'`, "'1'")}
+  sp_nz_expr = ${pad4(s => `'${s.nzExpr}'`, "'1'")}
+  sp_nxyz_expr = ${pad4(s => `'${s.nxyzExpr}'`, "'1'")}
+  sp_vdx_expr = ${pad4(s => `'${s.vdxExpr}'`, "'0'")}
+  sp_vdy_expr = ${pad4(s => `'${s.vdyExpr}'`, "'0'")}
+  sp_vdz_expr = ${pad4(s => `'${s.vdzExpr}'`, "'0'")}
+  sp_vth_expr = ${pad4(s => `'${s.vthExpr}'`, "'0.02'")}
 /`;
       }
 
-      // Wire Tabs & Events
+      // Tabs & Event Listeners
       document.querySelectorAll('.ctrl-tab').forEach(btn => {
         btn.onclick = () => {
           document.querySelectorAll('.ctrl-tab').forEach(b => {
             const on = b === btn;
-            b.className = `ctrl-tab px-2.5 py-1 rounded font-medium cursor-pointer ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--background)]'}`;
+            b.className = `ctrl-tab px-2 py-1 rounded font-medium cursor-pointer ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--background)]'}`;
           });
           document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
           document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
@@ -1630,21 +2149,18 @@
       document.querySelectorAll('.dim-btn').forEach(btn => {
         btn.onclick = () => {
           state.ndim = +btn.dataset.dim;
-          if (state.ndim === 1) { state.nx = 128; }
-          else if (state.ndim === 2) { state.nx = 64; state.ny = 64; }
-          else { state.nx = 16; state.ny = 16; state.nz = 16; }
+          if (state.ndim === 1) { state.nx = 256; }
+          else if (state.ndim === 2) { state.nx = 128; state.ny = 128; }
+          else { state.nx = 32; state.ny = 32; state.nz = 32; }
           syncInputsFromState(); initSim(); drawAll();
         };
       });
 
       document.getElementById('phenomenonSelect').onchange = (e) => {
-        applyPhenomenon(e.target.value);
-        syncInputsFromState(); initSim(); drawAll();
+        applyPhenomenon(e.target.value); syncInputsFromState(); initSim(); drawAll();
       };
-
       document.getElementById('btnPlay').onclick = (e) => {
-        running = !running;
-        e.target.textContent = running ? 'Pause' : 'Play';
+        running = !running; e.target.textContent = running ? 'Pause' : 'Play';
       };
       document.getElementById('btnStep').onclick = () => {
         running = false; document.getElementById('btnPlay').textContent = 'Play';
@@ -1654,9 +2170,13 @@
         drawAll();
       };
       document.getElementById('btnReset').onclick = () => { initSim(); drawAll(); };
-      document.getElementById('btnDumpNow').onclick = downloadCSV;
+      document.getElementById('btnDumpNow').onclick = () => {
+        const lines = ['step,time,ke_electrons,ke_ions,field_e,field_b,total_energy,n_max'];
+        for (const d of dumps) lines.push(`${d.step},${d.t.toFixed(6)},${d.keE},${d.keI},${d.feE},${d.feB},${d.tot},${d.nMax}`);
+        downloadFile(`pic_${state.ndim}d_${state.phenomenon}_dumps.csv`, lines.join('\n'), 'text/csv');
+      };
 
-      const applyDomainAndReset = () => {
+      const applyAndReset = () => {
         state.nx = +document.getElementById('inpNx').value;
         state.ny = +document.getElementById('inpNy').value;
         state.nz = +document.getElementById('inpNz').value;
@@ -1664,35 +2184,81 @@
         state.ly = Math.max(0.2, parseFloat(document.getElementById('inpLy').value) || 2.0);
         state.lz = Math.max(0.2, parseFloat(document.getElementById('inpLz').value) || 2.0);
         state.plasmaDensity = parseFloat(document.getElementById('inpDensity').value) || 1.0;
-        state.dt = Math.max(0.0005, parseFloat(document.getElementById('inpDt').value) || 0.01);
+        state.dt = Math.max(0.0002, parseFloat(document.getElementById('inpDt').value) || 0.01);
         state.tEnd = Math.max(1, parseFloat(document.getElementById('inpTend').value) || 20);
         state.dumpInterval = Math.max(1, parseInt(document.getElementById('inpDumpInt').value, 10) || 10);
         state.stopAtTend = document.getElementById('inpStopTend').checked;
         state.cLight = Math.max(0.5, parseFloat(document.getElementById('inpC').value) || 2.0);
         state.perturbAmp = Math.max(0, parseFloat(document.getElementById('inpPert').value) || 0);
-        state.autoNeutralize = document.getElementById('inpAutoNeut').checked;
-        state.totalParticles = +document.getElementById('inpNpart').value;
+        state.subSteps = Math.max(1, Math.min(10, parseInt(document.getElementById('inpSubSteps').value, 10) || 1));
+        state.neutralizeMode = document.getElementById('inpNeutMode').value;
         syncInputsFromState(); initSim(); drawAll();
       };
-      document.getElementById('btnApplyDomain').onclick = applyDomainAndReset;
-      document.getElementById('btnApplySpecies').onclick = applyDomainAndReset;
+      document.getElementById('btnApplyDomain').onclick = applyAndReset;
+      document.getElementById('btnApplyIC').onclick = applyAndReset;
+      document.getElementById('btnApplySpecies').onclick = applyAndReset;
+
+      document.getElementById('btnSetPPC').onclick = () => {
+        const ny = state.ndim >= 2 ? state.ny : 1, nz = state.ndim === 3 ? state.nz : 1;
+        const nCell = state.nx * ny * nz;
+        const ppcTarget = Math.min(65536, Math.max(256, nCell * 4));
+        state.species.forEach(sp => { if (sp.enabled) sp.npart = ppcTarget; });
+        renderSpeciesCards();
+      };
+
+      document.getElementById('icTemplateSelect').onchange = (e) => {
+        const tpl = IC_TEMPLATES[e.target.value];
+        if (!tpl) return;
+        state.species.forEach(sp => {
+          if (!sp.enabled) return;
+          if (tpl.nx !== undefined) sp.nxExpr = tpl.nx;
+          if (tpl.ny !== undefined) sp.nyExpr = tpl.ny;
+          if (tpl.nz !== undefined) sp.nzExpr = tpl.nz;
+          if (tpl.nxyz !== undefined) sp.nxyzExpr = tpl.nxyz;
+          if (tpl.vdx !== undefined) sp.vdxExpr = tpl.vdx;
+          if (tpl.vth !== undefined) sp.vthExpr = tpl.vth;
+        });
+        e.target.value = '';
+        renderICDeckCards();
+      };
 
       document.getElementById('inpDensity').oninput = (e) => {
         document.getElementById('lblDensity').textContent = parseFloat(e.target.value).toFixed(2);
       };
       document.getElementById('inpEM').onchange = (e) => { state.electromagnetic = e.target.checked; };
       document.getElementById('inpRel').onchange = (e) => { state.relativistic = e.target.checked; };
-      document.getElementById('inpLaserType').onchange = (e) => { state.laserType = e.target.value; };
+      document.getElementById('inpLaserType').onchange = (e) => { state.laserType = e.target.value; initSim(); drawAll(); };
       document.getElementById('inpA0').oninput = (e) => {
         state.laserA0 = parseFloat(e.target.value);
         document.getElementById('lblA0').textContent = state.laserA0.toFixed(2);
+        if (initSnapshots) initSnapshots.laserSlice = computeLaserSliceGrid(0, Math.floor(state._nzActive / 2));
+        if (!running) drawAll();
       };
+      document.getElementById('inpTheta').oninput = (e) => {
+        state.laserThetaDeg = parseFloat(e.target.value);
+        document.getElementById('lblTheta').textContent = `${state.laserThetaDeg}\u00B0`;
+        if (initSnapshots) initSnapshots.laserSlice = computeLaserSliceGrid(0, Math.floor(state._nzActive / 2));
+        if (!running) drawAll();
+      };
+      document.getElementById('inpPhi').oninput = (e) => {
+        state.laserPhiDeg = parseFloat(e.target.value);
+        document.getElementById('lblPhi').textContent = `${state.laserPhiDeg}\u00B0`;
+        if (initSnapshots) initSnapshots.laserSlice = computeLaserSliceGrid(0, Math.floor(state._nzActive / 2));
+        if (!running) drawAll();
+      };
+      ['inpLaserX0', 'inpLaserY0', 'inpLaserZ0'].forEach((id, idx) => {
+        document.getElementById(id).onchange = (e) => {
+          state.laserOrigin[idx] = Math.max(0, Math.min(1, parseFloat(e.target.value) || 0.5));
+          if (initSnapshots) initSnapshots.laserSlice = computeLaserSliceGrid(0, Math.floor(state._nzActive / 2));
+          if (!running) drawAll();
+        };
+      });
       document.getElementById('inpLaserK').onchange = (e) => { state.laserK = parseFloat(e.target.value) || 16; };
       document.getElementById('inpLaserSig').onchange = (e) => { state.laserSigma = parseFloat(e.target.value) || 0.22; };
       document.getElementById('inpLaserW0').onchange = (e) => { state.laserW0 = parseFloat(e.target.value) || 0.45; };
       document.getElementById('inpLaserPol').onchange = (e) => { state.laserPol = e.target.value; };
 
-      ['phaseProjSelect', 'particleColorMode', 'densityFieldSelect', 'colormapSelect', 'zSliceSlider'].forEach(id => {
+      ['phaseProjSelect', 'particleColorMode', 'partProfAxisSelect', 'densityFieldSelect', 'colormapSelect', 'zSliceSlider'].forEach(id => {
         document.getElementById(id).oninput = drawAll;
       });
 
@@ -1702,17 +2268,18 @@
       document.getElementById('btnExportJson').onclick = () => {
         document.getElementById('configEditor').value = JSON.stringify(state, null, 2);
       };
+      document.getElementById('btnDownloadJson').onclick = () => {
+        downloadFile(`pic_ic_deck_${state.ndim}d.json`, JSON.stringify(state, null, 2), 'application/json');
+      };
       document.getElementById('btnApplyJson').onclick = () => {
         try {
           const parsed = JSON.parse(document.getElementById('configEditor').value);
           Object.assign(state, parsed);
+          state.phenomenon = 'custom';
           syncInputsFromState(); initSim(); drawAll();
-        } catch (err) {
-          alert('Invalid JSON configuration: ' + err.message);
-        }
+        } catch (err) { alert('Invalid IC Deck JSON: ' + err.message); }
       };
 
-      // 3D Orbit mouse/pointer interaction
       const phaseC = document.getElementById('phaseCanvas');
       phaseC.addEventListener('pointerdown', (e) => { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
       window.addEventListener('pointerup', () => { dragging = false; });
@@ -1729,12 +2296,9 @@
 
       function loop() {
         if (running) {
-          const sub = state.ndim === 3 ? 1 : 2;
-          for (let s = 0; s < sub; s++) {
+          for (let s = 0; s < state.subSteps; s++) {
             if (state.stopAtTend && simTime >= state.tEnd) {
-              running = false;
-              document.getElementById('btnPlay').textContent = 'Play';
-              break;
+              running = false; document.getElementById('btnPlay').textContent = 'Play'; break;
             }
             pushParticles();
             depositSources();
