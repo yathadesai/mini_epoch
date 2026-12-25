@@ -1,11 +1,11 @@
 &pic_params
   ndim = 2
-  nx = 64
-  ny = 64
+  nx = 128
+  ny = 128
   nz = 1
   lx = 2.0d0
   ly = 2.0d0
-  lz = 1.0d0
+  lz = 2.0d0
   plasma_density = 1.0d0
   c_light = 2.0d0
   dt = 0.01d0
@@ -13,23 +13,36 @@
   dump_interval = 25
   electromagnetic = .true.
   relativistic = .true.
-  auto_neutralize = .true.
+  neutralize_mode = 'local'
   write_csv = .true.
-  phenomenon = 'weibel'
-  laser_type = 'none'
-  laser_a0 = 0.0d0
-  laser_k = 12.0d0
-  laser_sigma = 0.25d0
-  laser_w0 = 0.40d0
+  phenomenon = 'laser_wakefield'
+
+  ! Laser configuration (with oblique incidence angle)
+  laser_type = 'focused_beam'
+  laser_a0 = 1.25d0
+  laser_k = 16.0d0
+  laser_sigma = 0.22d0
+  laser_w0 = 0.45d0
   laser_chirp = 1.5d0
+  laser_theta_deg = 15.0d0
+  laser_phi_deg = 0.0d0
+  laser_origin = 0.2d0, 0.35d0, 0.5d0
+  laser_pol = 'y'
+
+  ! Individual species count, density, coordinate functions & velocity profiles
   n_species = 2
-  sp_npart = 3072, 3072, 0, 0
-  sp_charge = -1.0d0, -1.0d0, 1.0d0, 1.0d0
-  sp_mass = 1.0d0, 1.0d0, 1836.0d0, 1.0d0
-  sp_dens_frac = 0.5d0, 0.5d0, 0.0d0, 0.0d0
-  sp_vdrift(:,1) = 0.45d0, 0.0d0, 0.0d0
-  sp_vdrift(:,2) = -0.45d0, 0.0d0, 0.0d0
-  sp_vth = 0.03d0, 0.03d0, 0.005d0, 0.02d0
-  perturb_amp = 0.005d0
-  perturb_mode = 0, 1, 0
+  sp_npart = 8192, 2048, 0, 0
+  sp_charge = -1.0d0, 1.0d0, 1.0d0, 1.0d0
+  sp_mass = 1.0d0, 400.0d0, 1.0d0, 1.0d0
+  sp_n0 = 1.0d0, 1.0d0, 0.5d0, 0.5d0
+  sp_nx_expr = '0.5*(1+tanh((x-0.25*lx)/0.08))', '0.5*(1+tanh((x-0.25*lx)/0.08))', '1', '1'
+  sp_ny_expr = '1', '1', '1', '1'
+  sp_nz_expr = '1', '1', '1', '1'
+  sp_nxyz_expr = '1', '1', '1', '1'
+  sp_vdx_expr = '0', '0', '0', '0'
+  sp_vdy_expr = '0', '0', '0', '0'
+  sp_vdz_expr = '0', '0', '0', '0'
+  sp_vth_expr = '0.02', '0.002', '0.02', '0.02'
+  perturb_amp = 0.0d0
+  perturb_mode = 1, 1, 0
 /
